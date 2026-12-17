@@ -830,6 +830,7 @@ footer .foot{position:relative}
 .wx-src{font-size:12.5px;color:var(--muted)}
 .wx.live .wx-src{color:var(--fir)}
 
+.dayplan{font-size:14px;color:#d2d6ff;padding:0 2px}.booked{font-size:13.5px;font-weight:600;color:#1d1400;background:var(--gold);border-radius:12px;padding:8px 12px;line-height:1.35}
 </style>
 
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -839,7 +840,7 @@ footer .foot{position:relative}
   <canvas id="sky" aria-hidden="true"></canvas>
   <div class="hero-inner">
     <div class="topline">
-      <span class="brand">Disneyland Paris · 29–30 Nov 2026</span>
+      <span class="brand">Disneyland Paris · 18–19 Dec 2026</span>
       <div class="actions">
         <button class="icon-btn" id="snowBtn" aria-pressed="true" title="Toggle snowfall">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4 7l16 10M20 7L4 17"/></svg>Snow</button>
@@ -848,7 +849,7 @@ footer .foot{position:relative}
       </div>
     </div>
     <h1>Our Magic Weekend</h1>
-    <p class="sub">Two days, two parks and one night at the Disneyland Hotel. Sunday 29 to Monday 30 November 2026.</p>
+    <p class="sub">Two days, two parks and one night at the Disneyland Hotel. Friday 18 to Saturday 19 December 2026.</p>
     <div class="crew-strip" id="crewStrip"></div>
   </div>
 </header>
@@ -862,7 +863,7 @@ footer .foot{position:relative}
 </section>
 
 <main class="wrap" id="app"></main>
-<footer><p class="foot wrap"><button class="btn ghost" id="creditsBtn" style="padding:6px 12px;font-size:12px;margin-bottom:6px">Photo, music &amp; map credits</button><br>Made for Max, Marjo, Martina &amp; Maurits · not an official Disney app.</p></footer>
+<footer><p class="foot wrap"><button class="btn ghost" id="creditsBtn" style="padding:6px 12px;font-size:12px;margin-bottom:6px">Photo, music &amp; map credits</button><br>Made for Max, Martina &amp; Maurits · not an official Disney app.</p></footer>
 
 <div class="tabbar"><nav aria-label="Sections" id="tabs"></nav></div>
 <div class="overlay" id="overlay" hidden></div>
@@ -873,14 +874,13 @@ footer .foot{position:relative}
 "use strict";
 
 /* ================= Trip facts ================= */
-const TRIP_START = Date.UTC(2026,10,29,7,0,0);    // 29 Nov 2026 08:00 Paris (CET, UTC+1): first minute in the park (Extra Magic Time)
-const DAY1 = Date.UTC(2026,10,28,23,0,0);         // 29 Nov 00:00 Paris
-const DAY2 = Date.UTC(2026,10,29,23,0,0);         // 30 Nov 00:00 Paris
-const TRIP_END = Date.UTC(2026,10,30,23,0,0);     // 1 Dec 00:00 Paris
+const TRIP_START = Date.UTC(2026,11,18,7,0,0);    // 18 Dec 2026 08:00 Paris (CET, UTC+1): first minute in the park (Extra Magic Time)
+const DAY1 = Date.UTC(2026,11,17,23,0,0);         // 18 Dec 00:00 Paris
+const DAY2 = Date.UTC(2026,11,18,23,0,0);         // 19 Dec 00:00 Paris
+const TRIP_END = Date.UTC(2026,11,19,23,0,0);     // 20 Dec 00:00 Paris
 
 const CREW = [
   {id:"max",     name:"Max",     ini:"MX", color:"#8fd3ff"},
-  {id:"marjo",   name:"Marjo",   ini:"MJ", color:"#f4a9c6"},
   {id:"martina", name:"Martina", ini:"MT", color:"#c9b2ff"},
   {id:"me",      name:"Maurits", ini:"MR", color:"#f0c978"}
 ];
@@ -902,15 +902,15 @@ const SHOWS = [
 ];
 
 const DAYS = [
-  {n:1, date:"Sunday 29 November", short:"Sun 29 Nov", t0:DAY1,
-   hours:"9:00 – 22:00", hoursNote:"Parks open at 9:00 on your dates, right after your Extra Magic Time",
-   sunset:"16:57", sunrise:"08:20", iso:"2026-11-29", wx:{hi:9, lo:5, rain:60, sky:"Cloudy, showers likely"},
+  {n:1, date:"Friday 18 December", short:"Fri 18 Dec", t0:DAY1,
+   hours:"9:00 – 21:00", hoursNote:"Parks open at 9:00 on your dates, right after your Extra Magic Time",
+   sunset:"16:53", sunrise:"08:39", iso:"2026-12-18", wx:{hi:9, lo:5, rain:50, sky:"Unsettled, the drier of the two days"}, plan:"Your plan: outdoor rides today while it's drier.",
    facts:[["clock","Extra Magic Time","08:00 – 09:00 for hotel guests. Your arrival day counts."],
           ["hotel","Hotel check-in","Room ready from about 15:00. The bell desk keeps bags before that."],
           ["sparkle","Christmas parade","Mickey's Dazzling Christmas Parade at 15:55 and 17:45 on Main Street."]]},
-  {n:2, date:"Monday 30 November", short:"Mon 30 Nov", t0:DAY2,
-   hours:"9:00 – 22:00", hoursNote:"Listed for 30 November in 2026 park-hour guides",
-   sunset:"16:56", sunrise:"08:22", iso:"2026-11-30", wx:{hi:8, lo:4, rain:50, sky:"Cloudy, some rain possible"},
+  {n:2, date:"Saturday 19 December", short:"Sat 19 Dec", t0:DAY2,
+   hours:"9:00 – 22:00", hoursNote:"Saturday hours",
+   sunset:"16:54", sunrise:"08:40", iso:"2026-12-19", wx:{hi:10, lo:4, rain:80, sky:"Rain and strong wind, gusts up to ~100 km/h"}, plan:"Your plan: indoor rides and shows. Walt's at 18:15: be on time, the table is held 15 minutes.",
    facts:[["clock","Extra Magic Time","08:00 – 09:00 again. Departure day counts too."],
           ["hotel","Hotel check-out","Usually by 11:00. The bell desk holds bags for the rest of the day."],
           ["sparkle","Christmas parade & evening shows","Parade at 15:55 and 17:45, then Disney Tales of Magic at the castle and Disney Cascade of Lights on the lake."]]}
@@ -982,7 +982,7 @@ const FOOD = [
   {id:"rl",name:"Royal Lounge",where:"Disneyland Hotel",kind:"Bar & lounge",tags:["Hotel","Drinks"],blurb:"Quiet royal-themed lounge for a nightcap after the castle show.",book:false},
   {id:"cj",name:"Captain Jack's – Restaurant des Pirates",where:"Adventureland",kind:"Table service",tags:["Themed"],blurb:"Eat by candlelight inside the Pirates of the Caribbean bayou, boats drifting past.",book:true},
   {id:"auberge",name:"Auberge de Cendrillon",where:"Fantasyland",kind:"Table service",tags:["Character dining"],blurb:"French country inn with Cinderella and princess visits at the table.",book:true},
-  {id:"walts",name:"Walt's – An American Restaurant",where:"Main Street, U.S.A.",kind:"Table service",tags:["Classic"],blurb:"Cosy upstairs rooms overlooking Main Street; ask for a window during parades.",book:true},
+  {id:"walts",name:"Walt's – An American Restaurant",where:"Main Street, U.S.A.",kind:"Table service",tags:["Classic"],blurb:"Cosy upstairs rooms overlooking Main Street; ask for a window during parades.",book:true,booked:"Booked: Saturday 19 December, 18:15, 3 people. The table is held 15 minutes."},
   {id:"remy",name:"Bistrot Chez Rémy",where:"Worlds of Pixar",kind:"Table service",tags:["Themed"],blurb:"Giant corks, jam-jar lights and bottle-cap chairs. You are the size of a rat.",book:true},
   {id:"pym",name:"PYM Kitchen",where:"Avengers Campus",kind:"Buffet",tags:["Themed"],blurb:"Buffet where food comes shrunken or super-sized thanks to Pym tech.",book:true},
   {id:"hyperion",name:"Café Hyperion",where:"Discoveryland",kind:"Quick service",tags:["Quick"],blurb:"Big airship-hangar food court, handy before Hyperspace Mountain.",book:false},
@@ -993,7 +993,7 @@ const FOOD = [
 ];
 
 
-/* Closures on your dates (checked 15 November 2026 against closure trackers and news; confirm in the app). */
+/* Closures on your dates (checked 17 December 2026 against closure trackers and news; confirm in the app). */
 const CLOSED = {
   crush:{full:true, label:"Closed", note:"Closed for a major refurbishment since 7 September 2026. Back in summer 2027."},
   rail:{full:false, label:"Partly closed", note:"Discoveryland and Fantasyland stations are closed. Trains still stop at Main Street and Frontierland."}
@@ -1149,7 +1149,7 @@ const showCard = s0 => { const s = Object.assign({}, s0, {photo: picOf("show:" +
 const emtCard = (compact) => `<section class="card emt">
   <div class="emt-head"><div class="emt-time mono">${EMT.start}<span>–</span>${EMT.end}</div>
     <div><div class="eyebrow">Your magic hours</div><h2>Extra Magic Time, both mornings</h2>
-    <p class="muted" style="margin:4px 0 0">As Disneyland Hotel guests you get into the parks up to an hour before everyone else, on Sunday and on Monday. Bring your hotel card to the gate.</p></div></div>
+    <p class="muted" style="margin:4px 0 0">As Disneyland Hotel guests you get into the parks up to an hour before everyone else, on Friday and on Saturday. Bring your hotel card to the gate.</p></div></div>
   ${compact ? "" : `<div class="emt-cols">
     <div>${picOf("emt_dlp") ? `<div class="parkimg">${imgTag(picOf("emt_dlp"),"photo","")}</div>` : ""}<div class="eyebrow" style="color:var(--rose)">Disneyland Park</div><div class="pills">${EMT.dlp.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div></div>
     <div>${picOf("emt_daw") ? `<div class="parkimg">${imgTag(picOf("emt_daw"),"photo","")}</div>` : ""}<div class="eyebrow" style="color:var(--ice)">Disney Adventure World</div><div class="pills">${EMT.daw.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div></div>
@@ -1161,6 +1161,7 @@ const dayCard = (d, isToday) => { const k = picOf("day:" + d.n); return `<articl
   <div class="day-top"><div><div class="eyebrow">${isToday ? "Today" : "Day " + d.n}</div><h2>${d.date}</h2></div>
     <div class="sun"><span>${svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>')} ${d.sunrise}</span><span>${svg('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 7v4M5 12l2 1M19 12l-2 1"/>')} ${d.sunset}</span></div></div>
   <div class="wx" data-wx="${d.iso}"><span class="wx-t">${d.wx.hi}°<small> / ${d.wx.lo}°</small></span><span class="wx-d"><b class="wx-sky">${d.wx.sky}</b><span class="wx-src">Estimate · ${d.wx.rain}% chance of rain</span></span></div>
+  ${d.plan ? `<div class="dayplan">${d.plan}</div>` : ""}
   <div class="hours"><div><span class="muted">Extra Magic Time</span><b class="mono" style="color:var(--gold)">${EMT.start} – ${EMT.end}</b></div>
     <div><span class="muted">Both parks</span><b class="mono">${d.hours}</b></div></div>
 </article>`; };
@@ -1171,7 +1172,7 @@ R.home = () => {
   const MUST = ["castle","frozen","btm","pp","hyper","rat","potc","tot","flight","pm"];
   const picks = MUST.map(id => RIDES.find(r => r.id===id)).filter(Boolean);
   const hello = m ? `${greeting()}, ${m.name}` : greeting();
-  const lead = p==="before" ? (daysLeft() ? `${daysLeft()} ${daysLeft()===1?"day":"days"} until the four of you walk into the park, at 08:00 on Sunday.` : "Less than a day until the four of you walk into the park.")
+  const lead = p==="before" ? (daysLeft() ? `${daysLeft()} ${daysLeft()===1?"day":"days"} until the three of you walk into the park, at 08:00 on Friday.` : "Less than a day until the three of you walk into the park." + (Date.now() < Date.UTC(2026,11,17,23) ? " Mobile check-in in the Disneyland app closes this evening." : ""))
              : p==="during" ? `It's ${t.date}. Here's what matters today.` : "That was the magic weekend. Merci!";
   return `
   <section class="card hello" ${picOf("hello") ? `style="--hello-bg:url('${esc(photo(picOf("hello")).f)}')"` : ""}>
@@ -1201,8 +1202,8 @@ R.home = () => {
   <section class="card">
     <div class="eyebrow">Your stay at a glance</div>
     <h2 class="glance-h">Everything that matters, <span class="dim">in one look.</span></h2>
-    <div class="bento">${[["Check-in","Sun 29","Nov, from 15:00","g"],["Check-out","Mon 30","Nov, by 11:00",""],["Magic hours",EMT.start,"to " + EMT.end + ", both days","g"],
-      ["Parks open","9:00","to 22:00, both days",""],["Guests","4","Max, Marjo, Martina & Maurits",""],["Sunset","16:57","about 9°, bring a warm layer","g"]].map(([l,v,x,c]) =>
+    <div class="bento">${[["Check-in","Fri 18","Dec, from 15:00","g"],["Check-out","Sat 19","Dec, by 11:00",""],["Magic hours",EMT.start,"to " + EMT.end + ", both days","g"],
+      ["Parks open","9:00","to 21:00 Fri, 22:00 Sat",""],["Guests","3","Max, Martina & Maurits",""],["Walt's","18:15","Saturday, 3 people, be on time","g"]].map(([l,v,x,c]) =>
       `<div class="spec"><span class="spec-l">${l}</span><b class="spec-v ${c?"grad":""}">${v}</b><span class="spec-x">${esc(x)}</span></div>`).join("")}
     </div>
   </section>`;
@@ -1423,7 +1424,7 @@ B.map = () => {
   if (layer !== "rides") FOOD.forEach(f => { const pos = P[f.id]; if (!pos) return;
     const m = L.marker([pos[0]/1e5, pos[1]/1e5], {icon:pinIcon("", svg(ICON.food), "#8ce6c0", 22), title:f.name, keyboard:true}).addTo(map);
     m.bindPopup(`<div class="pop">${foodKey(f) ? imgTag(foodKey(f), "photo", "") : ""}<div><b>${esc(f.name)}</b><span class="muted" style="font-size:12px">${esc(f.where)} · ${esc(f.kind)}</span></div></div>`); pins.push(m); });
-  if (P.hotel) pins.push(L.marker([P.hotel[0]/1e5, P.hotel[1]/1e5], {icon:L.divIcon({className:"", html:'<div class="pin pin-hotel">★ Our hotel</div>', iconSize:[96,26], iconAnchor:[48,13]}), title:"Disneyland Hotel", zIndexOffset:1000}).addTo(map).bindPopup(`<div class="pop">${imgTag("hotel","photo","Disneyland Hotel")}<div><b>Disneyland Hotel</b><span class="muted" style="font-size:12px">Your Deluxe room with terrace · Sun 29 → Mon 30 Nov</span></div></div>`));
+  if (P.hotel) pins.push(L.marker([P.hotel[0]/1e5, P.hotel[1]/1e5], {icon:L.divIcon({className:"", html:'<div class="pin pin-hotel">★ Our hotel</div>', iconSize:[96,26], iconAnchor:[48,13]}), title:"Disneyland Hotel", zIndexOffset:1000}).addTo(map).bindPopup(`<div class="pop">${imgTag("hotel","photo","Disneyland Hotel")}<div><b>Disneyland Hotel</b><span class="muted" style="font-size:12px">Your Deluxe room with terrace · Fri 18 → Sat 19 Dec</span></div></div>`));
   const pinPts = [...RIDES.map(r => P[r.id]), P.hotel].filter(Boolean).map(([a,b]) => [a/1e5, b/1e5]);
   const fit = () => pinPts.length ? map.fitBounds(pinPts, {padding:[30,30]}) : map.fitBounds(MAPDATA.b.map(([a,b]) => [a/1e5, b/1e5]), {padding:[10,10]});
   if (S.focusRide) { const pos = P[S.focusRide]; if (pos) map.setView([pos[0]/1e5,pos[1]/1e5], 18); else fit(); S.focusRide = null; } else fit();
@@ -1458,7 +1459,7 @@ R.food = () => {
           ${foodKey(f) ? `<div class="ph">${imgTag(foodKey(f), "photo", foodKey(f)===f.id ? f.name : "")}${areaChip(foodKey(f), f.id)}</div>` : art(k === "hotel" ? "var(--rose)" : k === "village" ? "var(--ice)" : "var(--gold)", ICON.food, "")}
           <div><h3>${esc(f.name)}</h3><div class="muted" style="font-size:13px">${esc(f.kind)}</div></div>
           <p style="margin:0;font-size:13.5px;color:#d3d6f5">${esc(f.blurb)}</p>
-          <div class="food-meta">${f.tags.includes("Character dining") ? `<span class="pill hot">Character dining</span>` : ""}<span>${f.book ? "Book ahead" : "Walk in"}</span></div>
+          ${f.booked ? `<div class="booked">${f.booked}</div>` : ""}<div class="food-meta">${f.tags.includes("Character dining") ? `<span class="pill hot">Character dining</span>` : ""}<span>${f.booked ? "Booked" : f.book ? "Book ahead" : "Walk in"}</span></div>
         </article>`).join("")}</div>
     </section>`).join("")}`;
 };
@@ -1469,15 +1470,15 @@ R.hotel = () => `
   <div class="grid g2">
     <section class="card hotel">
       ${picOf("room") ? `<div class="ph">${imgTag(picOf("room"), "photo", "A Deluxe room with terrace")}</div>` : art("var(--rose)", ICON.hotel, "")}
-      <div class="eyebrow" style="color:var(--rose)">Sunday 29 → Monday 30 November · 1 night</div>
+      <div class="eyebrow" style="color:var(--rose)">Friday 18 → Saturday 19 December · 1 night</div>
       <h3 style="margin-top:6px">Your room</h3>
       <p class="muted" style="margin:4px 0 0">The pink Victorian palace right at the gates of Disneyland Park, redone in a royal theme.</p>
       <dl class="kv">
         <dt>Room</dt><dd>Deluxe room with terrace</dd>
-        <dt>Booked for</dt><dd>Max, Marjo, Martina &amp; Maurits</dd>
-        <dt>Beds</dt><dd>Two double beds · 4 guests</dd>
-        <dt>Check-in</dt><dd>Sun, from about 15:00</dd>
-        <dt>Check-out</dt><dd>Mon, usually by 11:00</dd>
+        <dt>Booked for</dt><dd>Max, Martina &amp; Maurits</dd>
+        <dt>Beds</dt><dd>Two double beds · 3 guests</dd>
+        <dt>Check-in</dt><dd>Fri, from about 15:00</dd>
+        <dt>Check-out</dt><dd>Sat, usually by 11:00</dd>
       </dl>
       <div class="incl"><span>Breakfast included</span><span>Deluxe Lounge access</span><span>Park tickets</span><span>Extra Magic Time</span></div>
     </section>
@@ -1546,9 +1547,9 @@ const pad = n => String(n).padStart(2,"0");
 function tickCountdown(){
   const now = Date.now(); const cap = $("#cdCap");
   let diff;
-  if (now < TRIP_START){ diff = TRIP_START-now; cap.innerHTML = `until your <b>first minute in the park</b> · Sunday 29 November, 08:00`; }
+  if (now < TRIP_START){ diff = TRIP_START-now; cap.innerHTML = `until your <b>first minute in the park</b> · Friday 18 December, 08:00`; }
   else if (now < TRIP_END){ diff = TRIP_END-now; cap.innerHTML = `<b>You're here!</b> Time left to soak up the magic · Paris time ${parisNow()}`; }
-  else { diff = 0; cap.innerHTML = `<b>Merci</b> for a magical weekend, Max, Marjo, Martina &amp; Maurits`; }
+  else { diff = 0; cap.innerHTML = `<b>Merci</b> for a magical weekend, Max, Martina &amp; Maurits`; }
   const d=Math.floor(diff/864e5), h=Math.floor(diff/36e5)%24, m=Math.floor(diff/6e4)%60, s=Math.floor(diff/1e3)%60;
   $("#cdD").textContent = d>99?d:pad(d); $("#cdH").textContent=pad(h); $("#cdM").textContent=pad(m); $("#cdS").textContent=pad(s);
 }
@@ -1957,7 +1958,7 @@ function statement(view){
   if (!view || view.id !== "v-home" || view.querySelector(".statement")) return;
   const hello = view.querySelector(".hello"); if (!hello) return;
   const s = document.createElement("section"); s.className = "statement"; s.setAttribute("aria-label", "Your weekend");
-  const parts = [["Two parks."],["One night at the"],["Disneyland Hotel.", "g"],["An extra hour of"],["magic", "g"],["every morning."],["And the four of you.", "g"]];
+  const parts = [["Two parks."],["One night at the"],["Disneyland Hotel.", "g"],["An extra hour of"],["magic", "g"],["every morning."],["And the three of you.", "g"]];
   s.innerHTML = `<p>${parts.map(([t, c]) => t.split(" ").map(w => `<span class="w${c ? " g" : ""}">${esc(w)}</span>`).join(" ")).join(" ")}</p>`;
   hello.after(s); s.dataset.fired = "";
 }
@@ -2290,7 +2291,7 @@ function rideFx(){
 (function moments(){
   if (RM) return; const now = Date.now(), dayKey = "magic-weekend-seen-" + new Date().toISOString().slice(0, 10), seen = store2.get(dayKey, 0);
   const parisH = +new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Paris", hour:"2-digit", hour12:false}).format(new Date());
-  const D1 = Date.UTC(2026,10,28,23), D2 = Date.UTC(2026,10,29,23), END = Date.UTC(2026,10,30,23);
+  const D1 = Date.UTC(2026,11,17,23), D2 = Date.UTC(2026,11,18,23), END = Date.UTC(2026,11,19,23);
   setTimeout(() => {
     if (now >= D1 && now < D2 && !seen){ confetti(); show(6); hello("Bienvenue à Disneyland Paris!", 4500); }
     else if (now >= D2 && now < END && !seen){ confetti(80); hello("Day two. One more day of magic!", 4000); }
@@ -2302,7 +2303,7 @@ function rideFx(){
 })();
 
 /* ---------------- More surprises ---------------- */
-const CREWC = ["#8fd3ff","#f4a9c6","#c3a6ff","#f0c978"];
+const CREWC = ["#8fd3ff","#c3a6ff","#f0c978"];
 const tapCount = {}; function taps(id, n, ms = 1400){ const t = tapCount[id] || (tapCount[id] = {n:0, t:null}); t.n++; clearTimeout(t.t); t.t = setTimeout(() => t.n = 0, ms); if (t.n >= n){ t.n = 0; return true; } return false; }
 const at = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 function hearts(x, y){ for (let i = 0; i < 16; i++){ const a = rnd(-2.6, -.5); spark({x, y, vx:Math.cos(a) * rnd(1, 3), vy:Math.sin(a) * rnd(1.5, 3.5), c:pick(["#ff5d73","#ff8fb1","#ffd0dc"]), size:rnd(4, 7), life:rnd(50, 80), drag:.96, grav:.03, trail:0, tw:.3}); } kick(); }
@@ -2323,7 +2324,7 @@ document.addEventListener("click", e => {
   else if ((el = t.closest("#v-hotel .facts-list li")) && /canopy/i.test(el.textContent)){ document.body.classList.add("rainbow-lights"); setTimeout(() => document.body.classList.remove("rainbow-lights"), 6000); const [x, y] = at(el); dust(x, y, 30); hello("Lights on above the beds"); }
   else if ((el = t.closest(".sun span"))){ const set = el.previousElementSibling; document.body.classList.add(set ? "rx-dusk" : "rx-dawn"); setTimeout(() => document.body.classList.remove("rx-dusk", "rx-dawn"), 2600); hello(set ? "Golden hour, then the lights come on" : "Bonjour soleil"); }
   else if ((el = t.closest(".xmas .ph"))){ const [x, y] = at(el); if (taps("xmas", 3)){ document.body.classList.add("rainbow-lights"); setTimeout(() => document.body.classList.remove("rainbow-lights"), 8000); confetti(80); hello("Ho ho ho! Merry Christmas!"); } else { flurry(); if (playing && actx) jingle(); dust(x, y, 12, "#ffffff"); } }
-  else if ((el = t.closest("footer .foot")) && !t.closest("button,a")){ CREWC.forEach((c, i) => setTimeout(() => explode(FW * (.2 + i * .2), FH * .3, "peony", [c, "#ffffff"], false), i * 260)); hello("Max, Marjo, Martina & Maurits: the dream team"); }
+  else if ((el = t.closest("footer .foot")) && !t.closest("button,a")){ CREWC.forEach((c, i) => setTimeout(() => explode(FW * (.2 + i * .2), FH * .3, "peony", [c, "#ffffff"], false), i * 260)); hello("Max, Martina & Maurits: the dream team"); }
   else if ((el = t.closest(".hello-h"))){ helloI = (helloI + 1) % HELLOS.length; const parts = el.textContent.split(","); el.textContent = HELLOS[helloI] + (parts[1] ? "," + parts.slice(1).join(",") : ""); const [x, y] = at(el); dust(x, y, 14); }
   else if ((el = t.closest(".statement .w.g"))){ const [x, y] = at(el); CREWC.forEach((c, i) => setTimeout(() => explode(x + (i - 1.5) * 70, y - 80, "ring", [c, "#ffffff"], false), i * 180)); }
   else if ((el = t.closest(".thrill"))){ const lvl = el.querySelectorAll("i.on").length; const card = el.closest(".ride"); if (card){ card.classList.remove("rx-shake"); void card.offsetWidth; card.classList.add("rx-shake"); }
@@ -2381,7 +2382,7 @@ function burstAt(el, color, n = 14){ const [x, y] = at(el); dust(x, y, n, color)
 function wave(el){ if (el.dataset.waving) return; el.dataset.waving = "1"; const t = el.textContent; el.innerHTML = [...t].map((c, i) => `<span class="wv" style="--i:${i}">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("");
   setTimeout(() => { el.textContent = t; delete el.dataset.waving; }, 1600); }
 const QUIPS = {
-  spec:{"Check-in":"Bags ready? Magic awaits", "Check-out":"Already? Let's not think about it", "Magic hours":"The best hour of the day", "Parks open":"And close at 22:00. Pace yourselves", "Guests":"Four's the perfect ride row", "Sunset":"Then the castle lights up"},
+  spec:{"Check-in":"Bags ready? Magic awaits", "Check-out":"Already? Let's not think about it", "Magic hours":"The best hour of the day", "Parks open":"And close at 22:00. Pace yourselves", "Guests":"Three's the perfect team", "Sunset":"Then the castle lights up"},
   incl:{"Breakfast included":"Croissants: unlimited*", "Deluxe Lounge access":"Tea time with a view", "Park tickets":"Both parks, both days", "Extra Magic Time":"First in line, every morning"},
   food:{"Table service":"Fancy! Napkin on the lap", "Buffet":"Second helpings are a tradition", "Quick service":"Fast, tasty, back to the rides", "Character dining":"Autograph book ready?", "Lounge":"Feet up, tea in hand", "Bar":"Cheers!"},
   cd:["Days fly when you're excited", "Hours until the hotel hello", "Every minute counts", "Seconds of pure anticipation"]};
@@ -2413,7 +2414,7 @@ document.addEventListener("click", e => {
 document.addEventListener("pointerover", e => { const el = e.target.closest && e.target.closest(".spec, .incl span, .emt .pill"); if (!el || e.pointerType !== "mouse" || el.dataset.hov) return; el.dataset.hov = "1"; setTimeout(() => delete el.dataset.hov, 1500); burstAt(el, "#fff1c9", 4); });
 /* Carousels: reaching the end */
 document.addEventListener("scroll", e => { const c = e.target; if (!c.classList || !c.classList.contains("carousel") || c.dataset.end) return;
-  if (c.scrollLeft + c.clientWidth >= c.scrollWidth - 4){ c.dataset.end = "1"; const r = c.getBoundingClientRect(); dust(r.right - 30, r.top + r.height / 2, 20); hello(c.classList.contains("mem") ? "More memories coming on 29 November" : "That's all the big ones. Now go ride them!"); } }, true);
+  if (c.scrollLeft + c.clientWidth >= c.scrollWidth - 4){ c.dataset.end = "1"; const r = c.getBoundingClientRect(); dust(r.right - 30, r.top + r.height / 2, 20); hello(c.classList.contains("mem") ? "More memories coming on 18 December" : "That's all the big ones. Now go ride them!"); } }, true);
 /* Opening a memory photo */
 new MutationObserver(() => { const ps = $("#overlay .photo-sheet"); if (ps && !ps.dataset.h){ ps.dataset.h = "1"; hearts(FW / 2, FH * .45); } }).observe($("#overlay"), {childList:true});
 /* Tabs: each icon has its own little move when you arrive */
@@ -2570,8 +2571,8 @@ function paintWx(){ if (!WX) return; $$("[data-wx]").forEach(el => { const i = W
   el.querySelector(".wx-sky").textContent = WXT[WX.weather_code[i]] || "Mixed";
   el.querySelector(".wx-src").textContent = `Forecast · ${WX.precipitation_probability_max[i]}% chance of rain`; el.classList.add("live"); }); }
 function loadWx(){ if (wxTried) return paintWx(); wxTried = true;
-  const days = (Date.UTC(2026,10,29) - Date.now()) / 864e5; if (days > 15 || days < -2) return;
-  fetch("https://api.open-meteo.com/v1/forecast?latitude=48.8722&longitude=2.7758&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FParis&start_date=2026-11-29&end_date=2026-11-30")
+  const days = (Date.UTC(2026,11,18) - Date.now()) / 864e5; if (days > 15 || days < -2) return;
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=48.8722&longitude=2.7758&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FParis&start_date=2026-12-18&end_date=2026-12-19")
     .then(r => r.ok ? r.json() : null).then(j => { if (j && j.daily && j.daily.time){ WX = j.daily; paintWx(); } }).catch(() => {}); }
 /* ---------------- Hook into the app's re-renders ---------------- */
 function refresh(){
