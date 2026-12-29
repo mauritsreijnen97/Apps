@@ -227,6 +227,7 @@
     return function (code, night) { return S + pick(code, night) + "</svg>"; };
   })();
   function wmo(code, isDay) { var w = WMO[code] || ["–", "·"]; return { text: w[0], icon: IC(code, isDay === 0) }; }
+  function tC(v) { return String(Math.round(v)).replace("-", "−"); }
   function cm(v) { if (v == null) return "–"; return v < 0.5 ? (v > 0 ? "<1" : "0") : String(Math.round(v)); }
 
   function wxUrl(lite) {
@@ -267,22 +268,22 @@
   function hourCell(h, i) {
     var w = wmo(h.weather_code[i], h.is_day ? h.is_day[i] : 1);
     var sn = h.snowfall[i] > 0.05 ? cm(h.snowfall[i]) + " cm" : "";
-    return "<div class='hr'><span>" + h.time[i].slice(11, 13) + ":00</span>" + w.icon + "<b>" + Math.round(h.temperature_2m[i]) + "°</b><span class='sn'>" + sn + "</span></div>";
+    return "<div class='hr'><span>" + h.time[i].slice(11, 13) + ":00</span>" + w.icon + "<b>" + tC(h.temperature_2m[i]) + "°</b><span class='sn'>" + sn + "</span></div>";
   }
   function renderWeather() {
     if (!WX) return;
     var v = WX[0], t = WX[1], c = v.current, h = v.hourly, i = nowIndex(h);
     var w = wmo(c.weather_code, c.is_day);
-    $("heroTemp").textContent = Math.round(c.temperature_2m) + "°";
+    $("heroTemp").textContent = tC(c.temperature_2m) + "°";
     $("heroIc").innerHTML = w.icon;
-    $("heroWx").textContent = w.text + ", feels " + Math.round(c.apparent_temperature) + "°";
+    $("heroWx").textContent = w.text + ", feels " + tC(c.apparent_temperature) + "°";
     var hero = $("hero");
     hero.classList.toggle("night", c.is_day === 0);
     hero.classList.toggle("grey", c.is_day !== 0 && (c.weather_code >= 3 || c.cloud_cover > 75));
     hero.classList.toggle("snowing", [71, 73, 75, 77, 85, 86].indexOf(c.weather_code) >= 0);
 
     var fz = h.freezing_level_height && h.freezing_level_height[i];
-    $("wxFacts").innerHTML = "<div>Top 2350 m<b>" + Math.round(t.current.temperature_2m) + "°</b></div>" +
+    $("wxFacts").innerHTML = "<div>Top 2350 m<b>" + tC(t.current.temperature_2m) + "°</b></div>" +
       "<div>Snow 24 h<b>" + cm(sumNext(t.hourly.snowfall, i, 24)) + " cm</b></div>" +
       "<div>" + (fz != null ? "Zero line<b>" + (Math.round(fz / 50) * 50) + " m</b>" : "Sunset<b>" + hmFromIso(v.daily.sunset[0]) + "</b>") + "</div>";
     var hs = ""; for (var k = i; k < Math.min(h.time.length, i + 8); k++) hs += hourCell(h, k);
@@ -296,8 +297,8 @@
     var depth = h.snow_depth && h.snow_depth[i] != null ? Math.round(h.snow_depth[i] * 100) + " cm" : "–";
     var fz = h.freezing_level_height && h.freezing_level_height[i] != null ? (Math.round(h.freezing_level_height[i] / 50) * 50) + " m" : "–";
     $("wxNow").innerHTML =
-      "<span class='ic'>" + w.icon + "</span><span class='big'>" + Math.round(c.temperature_2m) + "°</span>" +
-      "<span class='cond'>" + w.text + ", feels " + Math.round(c.apparent_temperature) + "°</span>" +
+      "<span class='ic'>" + w.icon + "</span><span class='big'>" + tC(c.temperature_2m) + "°</span>" +
+      "<span class='cond'>" + w.text + ", feels " + tC(c.apparent_temperature) + "°</span>" +
       "<div class='wx-grid'>" +
       "<div><span>Wind</span><b>" + Math.round(c.wind_speed_10m) + " km/h " + compassName(c.wind_direction_10m) + "</b></div>" +
       "<div><span>Gusts</span><b>" + Math.round(c.wind_gusts_10m) + " km/h</b></div>" +
@@ -316,7 +317,7 @@
       var b = el("button", "day" + (wxDay === j ? " on" : ""),
         "<span>" + (j === 0 ? "Today" : fmtDay.format(new Date(day + "T12:00:00Z")).replace(",", "")) + "</span>" + dw.icon +
         "<span class='sn'>" + (d.snowfall_sum[j] >= 0.5 ? cm(d.snowfall_sum[j]) + " cm" : "") + "</span>" +
-        "<span class='t'>" + Math.round(d.temperature_2m_max[j]) + "° <span>" + Math.round(d.temperature_2m_min[j]) + "°</span></span>");
+        "<span class='t'>" + tC(d.temperature_2m_max[j]) + "° <span>" + tC(d.temperature_2m_min[j]) + "°</span></span>");
       b.addEventListener("click", function () { wxDay = wxDay === j ? null : j; renderWxTab(); });
       ds.appendChild(b);
     });
