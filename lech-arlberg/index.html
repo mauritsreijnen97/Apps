@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="./vendor/maplibre-gl.css">
-<link rel="stylesheet" href="./app.css?v=4">
+<link rel="stylesheet" href="./app.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -122,8 +122,11 @@
 
   <!-- MAP + 3D share one map -->
   <section class="tab" id="tab-map" data-tab="map" hidden>
-    <div class="map-host" id="mapHost2d"></div>
-    <div class="map-bar">
+    <div class="map-seg"><div class="seg" id="mapSeg"><button data-mv="official" class="on">Official map</button><button data-mv="live">Live map</button></div></div>
+    <div class="map-host" id="officialHost"><iframe id="officialMap" title="Ski Arlberg official interactive map" allow="geolocation; fullscreen" loading="lazy"></iframe></div>
+    <div class="map-host" id="mapHost2d" hidden></div>
+    <div class="map-bar" id="officialBar"><span class="muted small">Ski Arlberg's own interactive map, by Intermaps.</span><a class="btn small" target="_blank" rel="noopener" href="https://www.skiarlberg.at/en/lech-zuers/live-info/map-navigation">Open full</a></div>
+    <div class="map-bar" id="liveBar" hidden>
       <div class="legend"><i class="lg easy"></i>Easy <i class="lg inter"></i>Medium <i class="lg adv"></i>Difficult <i class="lg route"></i>Ski route <i class="lg lift"></i>Lift <i class="lg closed"></i>Closed</div>
       <a class="btn small" target="_blank" rel="noopener" href="https://www.skiarlberg.at/en/lech-zuers/live-info/map-navigation">Official map</a>
     </div>
@@ -216,6 +219,6 @@
 </div>
 
 <script src="./vendor/maplibre-gl.js"></script>
-<script src="./app.js?v=4"></script>
+<script src="./app.js?v=5"></script>
 </body>
 </html>

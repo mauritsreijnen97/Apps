@@ -205,3 +205,9 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .live-sum>*,.btn-row>*,.snow-grid>*,.wx-grid>*,.tiles>*{min-width:0}
 .btn{overflow:hidden;text-overflow:ellipsis}
 .snow-grid b,.wx-grid b{overflow-wrap:anywhere}
+
+.map-seg{height:48px;padding:7px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.map-seg .seg{height:34px;padding:2px}
+.map-seg .seg button{height:30px}
+#tab-map .map-host{height:calc(100svh - var(--toph) - var(--safe-t) - var(--tabh) - var(--safe-b) - 98px)}
+#officialMap{width:100%;height:100%;border:0;display:block;background:#e9eef3}

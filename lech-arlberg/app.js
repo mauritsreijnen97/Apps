@@ -99,7 +99,8 @@
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar button"), function (b) { b.classList.toggle("on", b.dataset.go === name); });
     if (location.hash.slice(1) !== name) history.replaceState(null, "", name === "today" ? location.pathname + location.search : "#" + name);
     current = name;
-    if (name === "map" || name === "3d") MAP.show(name, opts);
+    if (name === "3d" || (name === "map" && mapView === "live")) MAP.show(name, opts);
+    if (name === "map") showMapView(mapView);
     if (!opts || !opts.keepScroll) window.scrollTo(0, 0);
   }
   document.addEventListener("click", function (e) {
@@ -109,6 +110,22 @@
     if (c) closeSheet(c.closest(".sheet-bg"));
   });
   window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (h && h !== current) go(h); });
+
+  /* map tab: official Intermaps map or our live map */
+  var OFFICIAL = "https://skiarlberg.intermaps.com/skiarlberg?lang=en&zoomRegion=lech_zuers";
+  var mapView = "official";
+  function officialSrc(focus) { return focus ? "https://skiarlberg.intermaps.com/skiarlberg?focus=" + encodeURIComponent(focus) + "&lang=en&ctrlZoom=true&zoomCalculationMode=fit" : OFFICIAL; }
+  function showMapView(v, focus) {
+    mapView = v;
+    Array.prototype.forEach.call(document.querySelectorAll("#mapSeg button"), function (b) { b.classList.toggle("on", b.dataset.mv === v); });
+    var off = v === "official";
+    $("officialHost").hidden = !off; $("officialBar").hidden = !off;
+    $("mapHost2d").hidden = off; $("liveBar").hidden = off;
+    if (off) { var f = $("officialMap"), src = officialSrc(focus); if (focus || !f.getAttribute("src")) f.setAttribute("src", src); }
+    else if (current === "map") MAP.show("map");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#mapSeg button"), function (b) { b.addEventListener("click", function () { showMapView(b.dataset.mv); }); });
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-official]"); if (b) { e.preventDefault(); go("map"); showMapView("official", b.dataset.official); } });
 
   function openSheet(s) { s.hidden = false; }
   function closeSheet(s) { if (s) s.hidden = true; }
@@ -306,7 +323,9 @@
     if (!ST) return;
     var a = ageMin(), t = fmtHM.format(new Date(ST.updated));
     var txt = "Read from Ski Arlberg at " + t + (a != null && a >= 1 ? " (" + (a < 90 ? a + " min" : Math.round(a / 60) + " h") + " ago)" : " (just now)");
+    var lp = partsIn(new Date()), lm = lp.h * 60 + lp.mi;
     if (a > 40) txt += ". That's older than usual, so check Ski Arlberg's live page before you rely on it.";
+    else if (lm >= 17 * 60 || lm < 8 * 60) txt += ". Ski Arlberg updates the status during the ski day, so in the evening this is the day's last report.";
     ["fresh", "fresh2"].forEach(function (id) { $(id).textContent = txt; $(id).classList.toggle("old", a > 40); });
   }
   function countOpen(arr) { var o = 0; (arr || []).forEach(function (x) { if (x.state === "open") o++; }); return o; }
@@ -357,7 +376,7 @@
       if (stView === "lifts") { title = esc(x.name); sub = esc(x.type || "") + (x.hours ? " · " + esc(x.hours) : ""); }
       else { title = (x.num ? "<span class='num " + esc(x.difficulty) + "'>" + esc(x.num) + "</span>" : "") + esc(x.name); sub = { easy: "Easy", medium: "Medium", hard: "Difficult", route: "Ski route" }[x.difficulty] || esc(x.type || ""); }
       var b = el("button", "row", "<i class='dot " + cls + "'></i><div><b>" + title + "</b><span>" + sub + "</span></div><span class='st " + cls + "'>" + esc(x.state) + "</span>");
-      b.addEventListener("click", function () { go("map"); MAP.focusLive(stView, stRegion, x); });
+      b.addEventListener("click", function () { mapView = "live"; go("map"); MAP.focusLive(stView, stRegion, x); });
       box.appendChild(b);
     });
   }
@@ -524,7 +543,7 @@
       var r = ratings[s.id], my = r && r.s ? "★ " + r.s : (r && r.note ? "note" : "");
       var where = me ? (s._d < 950 ? Math.round(s._d / 10) * 10 + " m" : (s._d / 1000).toFixed(1) + " km") : areaOf(s);
       var b = el("button", "spot", "<span class='ic'>" + CAT_ICON[s.cat] + "</span><div><b>" + esc(s.name) + "</b><span>" + esc(s.kind) + " · " + esc(where) + (s.ele ? " · " + s.ele + " m" : "") + "</span></div><span class='my'>" + my + "</span>");
-      b.addEventListener("click", function () { go("map"); MAP.focusSpot(s); });
+      b.addEventListener("click", function () { mapView = "live"; go("map"); MAP.focusSpot(s); });
       box.appendChild(b);
     });
   }
@@ -734,7 +753,8 @@
       var t = fmtHM.format(new Date(ST.updated));
       if (!p.st) return "<div class='small muted'>Not matched to Ski Arlberg's live list, so check its live page.</div>";
       return "<div class='small'><b style='color:" + (p.st === "open" ? "#2f9e44" : p.st === "closed" ? "#d81e2c" : "#868e96") + "'>" + esc(p.st.charAt(0).toUpperCase() + p.st.slice(1)) + "</b>" +
-        (p.hours ? " · " + esc(p.hours) : "") + " <span class='muted'>(Ski Arlberg, " + t + ")</span></div>";
+        (p.hours ? " · " + esc(p.hours) : "") + " <span class='muted'>(Ski Arlberg, " + t + ")</span></div>" +
+        (p.focus ? "<div class='small' style='margin-top:4px'><a href='#' data-official='" + esc(p.focus) + "'>Show on the official map</a></div>" : "");
     }
     function showPopup(ll, html) { if (popup) popup.remove(); popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px", offset: 10 }).setLngLat(ll).setHTML(html).addTo(map); return popup; }
     function spotById(id) { if (!OSM) return null; for (var i = 0; i < OSM.spots.length; i++) if (OSM.spots[i].id === id) return OSM.spots[i]; return null; }
@@ -756,12 +776,12 @@
       if (!loaded || !OSM) return;
       map.getSource("pistes").setData({ type: "FeatureCollection", features: OSM.pistes.map(function (p) {
         var m = p.c[Math.floor(p.c.length / 2)], st = slopeStatus(p.ref, m[1], m[0]);
-        return { type: "Feature", geometry: { type: "LineString", coordinates: p.c }, properties: { name: st ? st.name : p.name, ref: p.ref, diff: p.diff, st: st ? st.state : "" } };
+        return { type: "Feature", geometry: { type: "LineString", coordinates: p.c }, properties: { name: st ? st.name : p.name, ref: p.ref, diff: p.diff, st: st ? st.state : "", focus: st && st.focus || "" } };
       }) });
       var lf = [];
       OSM.lifts.forEach(function (l) {
         var m = l.c[Math.floor(l.c.length / 2)], st = liftStatus(l.name, m[1], m[0]);
-        lf.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.c }, properties: { name: st ? st.name : l.name, ref: l.ref, kind: st && st.type ? st.type : l.kind, st: st ? st.state : "", hours: st && st.hours || "" } });
+        lf.push({ type: "Feature", geometry: { type: "LineString", coordinates: l.c }, properties: { name: st ? st.name : l.name, ref: l.ref, kind: st && st.type ? st.type : l.kind, st: st ? st.state : "", hours: st && st.hours || "", focus: st && st.focus || "" } });
         lf.push({ type: "Feature", geometry: { type: "Point", coordinates: l.c[0] }, properties: {} });
         lf.push({ type: "Feature", geometry: { type: "Point", coordinates: l.c[l.c.length - 1] }, properties: {} });
       });
@@ -874,13 +894,13 @@
         if (!hit) {
           var pl = { lech: PLACES[0], warth: PLACES[3], stanton: PLACES[7] }[region];
           map.flyTo({ center: [pl.lon, pl.lat], zoom: 12.5, duration: 800 });
-          showPopup([pl.lon, pl.lat], "<div class='pop'><h3>" + esc(item.name) + "</h3><div class='small muted'>It isn't on the OpenStreetMap map under this name or number. Ski Arlberg says it's " + esc(item.state) + ".</div></div>");
+          showPopup([pl.lon, pl.lat], "<div class='pop'><h3>" + esc(item.name) + "</h3><div class='small muted'>It isn't on the OpenStreetMap map under this name or number. Ski Arlberg says it's " + esc(item.state) + ".</div>" + (item.focus ? "<div class='small' style='margin-top:4px'><a href='#' data-official='" + esc(item.focus) + "'>Show on the official map</a></div>" : "") + "</div>");
           return;
         }
         var b = new maplibregl.LngLatBounds(hit.c[0], hit.c[0]); hit.c.forEach(function (c) { b.extend(c); });
         map.fitBounds(b, { padding: 70, maxZoom: 15.5, duration: 900 });
         var m = hit.c[Math.floor(hit.c.length / 2)];
-        var props = view === "lifts" ? { name: item.name, kind: item.type, st: item.state, hours: item.hours } : { name: item.name, ref: item.num, diff: hit.diff, st: item.state };
+        var props = view === "lifts" ? { name: item.name, kind: item.type, st: item.state, hours: item.hours, focus: item.focus } : { name: item.name, ref: item.num, diff: hit.diff, st: item.state, focus: item.focus };
         var html = "<div class='pop'><h3>" + esc((props.ref ? props.ref + " " : "") + props.name) + "</h3><div class='t'>" + esc(props.kind || ({ easy: "Easy (blue)", inter: "Medium (red)", adv: "Difficult (black)", route: "Ski route" }[props.diff] || "Piste")) + "</div>" + stLine(props) + "</div>";
         setTimeout(function () { showPopup(m, html); }, 950);
       };
