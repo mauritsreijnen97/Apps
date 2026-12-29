@@ -4,7 +4,10 @@ name: Lech Live status
 # 10 minutes and saves it as status.json on the lech-live-data branch, where Lech Live reads it.
 on:
   schedule:
-    - cron: "4,14,24,34,44,54 * * * *"
+    # Ski Arlberg reports during the ski day: every 10 minutes from about 7:30 to 18:00 in Lech (UTC+1 in winter),
+    # and once an hour otherwise.
+    - cron: "7,17,27,37,47,57 6-16 * * *"
+    - cron: "37 0-5,17-23 * * *"
   workflow_dispatch:
 
 permissions:

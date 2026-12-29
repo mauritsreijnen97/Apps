@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#C8102E"/>
-  <rect y="214" width="512" height="84" fill="#fff" opacity=".14"/>
-  <path d="M58 392 L196 176 L252 258 L314 150 L456 392 Z" fill="#fff"/>
-  <path d="M196 176 L232 232 L210 222 L190 240 L172 214 Z M314 150 L360 226 L334 214 L314 236 L292 208 Z" fill="#C8102E" opacity=".18"/>
-  <path d="M58 392 C150 362 240 398 330 370 C390 352 430 366 456 372 L456 392 Z" fill="#9f0c24" opacity=".35"/>
-  <circle cx="398" cy="118" r="34" fill="#fff"/>
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a3b"/><stop offset="1" stop-color="#16202c"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#s)"/>
+  <circle cx="356" cy="150" r="42" fill="#c8a15a"/>
+  <path d="M56 404 L196 190 L262 286 L318 214 L456 404 Z" fill="#f3efe7"/>
+  <path d="M196 190 L236 252 L212 242 L194 262 L174 232 Z M318 214 L352 262 L330 254 L316 270 L300 248 Z" fill="#16202c" opacity=".14"/>
+  <path d="M56 404 C150 380 250 410 340 384 C390 370 430 380 456 392 L456 404 Z" fill="#9a6a3e" opacity=".55"/>
 </svg>

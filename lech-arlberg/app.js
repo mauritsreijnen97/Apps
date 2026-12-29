@@ -91,15 +91,15 @@
   function minToHM(m) { if (m == null) return "–"; m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
 
   /* ---------- tabs ---------- */
-  var TABS = ["today", "lifts", "map", "3d", "weather", "spots"];
+  var TABS = ["today", "lifts", "map", "weather", "spots"];
   var current = null;
   function go(name, opts) {
+    if (name === "3d") { mapView = "3d"; name = "map"; }
     if (TABS.indexOf(name) < 0) name = "today";
     TABS.forEach(function (t) { $("tab-" + t).hidden = t !== name; });
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar button"), function (b) { b.classList.toggle("on", b.dataset.go === name); });
     if (location.hash.slice(1) !== name) history.replaceState(null, "", name === "today" ? location.pathname + location.search : "#" + name);
     current = name;
-    if (name === "3d" || (name === "map" && mapView === "live")) MAP.show(name, opts);
     if (name === "map") showMapView(mapView);
     if (!opts || !opts.keepScroll) window.scrollTo(0, 0);
   }
@@ -120,9 +120,10 @@
     Array.prototype.forEach.call(document.querySelectorAll("#mapSeg button"), function (b) { b.classList.toggle("on", b.dataset.mv === v); });
     var off = v === "official";
     $("officialHost").hidden = !off; $("officialBar").hidden = !off;
-    $("mapHost2d").hidden = off; $("liveBar").hidden = off;
+    $("mapHost").hidden = off; $("liveBar").hidden = v !== "live"; $("sunPanel").hidden = v !== "3d";
+    $("tab-map").classList.toggle("sun", v === "3d");
     if (off) { var f = $("officialMap"), src = officialSrc(focus); if (focus || !f.getAttribute("src")) f.setAttribute("src", src); }
-    else if (current === "map") MAP.show("map");
+    else if (current === "map") MAP.show(v === "3d" ? "3d" : "map");
   }
   Array.prototype.forEach.call(document.querySelectorAll("#mapSeg button"), function (b) { b.addEventListener("click", function () { showMapView(b.dataset.mv); }); });
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-official]"); if (b) { e.preventDefault(); go("map"); showMapView("official", b.dataset.official); } });
@@ -160,6 +161,9 @@
     place = p;
     if (manual) lsSet(LS.place, p.id);
     $("placeName").textContent = p.name;
+    var img = { lech: "lech", oberlech: "lech", zuers: "zuers", warth: "warth", schroecken: "warth", stuben: "stanton", stchristoph: "stanton", stanton: "stanton" }[p.id] || "lech";
+    var hi = $("heroImg"), nsrc = "./img/" + img + ".webp";
+    if (hi.getAttribute("src") !== nsrc) hi.setAttribute("src", nsrc);
     $("placeAlt").textContent = p.alt + " m";
     $("wxSegVillage").textContent = p.name + " " + p.alt + " m";
     loadWeather(false);
@@ -200,7 +204,29 @@
     80: ["Rain showers", "🌦️", "🌧️"], 81: ["Rain showers", "🌧️"], 82: ["Heavy showers", "🌧️"], 85: ["Snow showers", "🌨️"], 86: ["Heavy snow showers", "❄️"],
     95: ["Thunderstorm", "⛈️"], 96: ["Thunderstorm with hail", "⛈️"], 99: ["Thunderstorm with hail", "⛈️"]
   };
-  function wmo(code, isDay) { var w = WMO[code] || ["–", "·"]; return { text: w[0], icon: isDay === 0 && w[2] ? w[2] : w[1] }; }
+  var IC = (function () {
+    var S = "<svg viewBox='0 0 48 48' fill='none' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>";
+    var sun = "<circle cx='24' cy='24' r='8' fill='#f3b23a' stroke='#e19a14' stroke-width='2'/><g stroke='#e19a14' stroke-width='2.6'><path d='M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5'/></g>";
+    var moon = "<path d='M30 9a14 14 0 1 0 9 22A12 12 0 0 1 30 9z' fill='#e6e2f2' stroke='#8a86a8' stroke-width='2'/>";
+    var cloud = function (x, y, c) { return "<path transform='translate(" + (x || 0) + "," + (y || 0) + ")' d='M15 36h19a8 8 0 0 0 .7-16A11 11 0 0 0 13.8 18 9 9 0 0 0 15 36z' fill='" + (c || "#eef1f5") + "' stroke='#8592a3' stroke-width='2'/>"; };
+    var drops = "<g stroke='#2f74d0' stroke-width='2.6'><path d='M18 40l-2 5M25 40l-2 5M32 40l-2 5'/></g>";
+    var flakes = "<g fill='#2f74d0'><circle cx='17' cy='42' r='2'/><circle cx='25' cy='44' r='2'/><circle cx='33' cy='42' r='2'/></g>";
+    var bolt = "<path d='M25 36l-4 7h5l-3 5' stroke='#e19a14' stroke-width='2.6'/>";
+    var fog = "<g stroke='#8592a3' stroke-width='2.6'><path d='M9 20h30M6 28h36M11 36h26'/></g>";
+    function pick(code, night) {
+      var hi = night ? "<g transform='translate(-6,-5) scale(.75)'>" + moon + "</g>" : "<g transform='translate(-5,-5) scale(.75)'>" + sun + "</g>";
+      if (code === 0) return night ? moon : sun;
+      if (code === 1 || code === 2) return hi + cloud(3, 2);
+      if (code === 3) return cloud(0, -2, "#e3e7ed");
+      if (code === 45 || code === 48) return fog;
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].indexOf(code) >= 0) return cloud(0, -5) + drops;
+      if ([71, 73, 75, 77, 85, 86].indexOf(code) >= 0) return cloud(0, -5) + flakes;
+      if (code >= 95) return cloud(0, -5) + bolt;
+      return cloud(0, -2);
+    }
+    return function (code, night) { return S + pick(code, night) + "</svg>"; };
+  })();
+  function wmo(code, isDay) { var w = WMO[code] || ["–", "·"]; return { text: w[0], icon: IC(code, isDay === 0) }; }
   function cm(v) { if (v == null) return "–"; return v < 0.5 ? (v > 0 ? "<1" : "0") : String(Math.round(v)); }
 
   function wxUrl(lite) {
@@ -219,7 +245,11 @@
       if (!Array.isArray(data) || data.length < 2) throw new Error("bad weather");
       WX = data; lsSet(LS.wx, { t: Date.now(), place: place.id, data: data }); renderWeather();
     }).catch(function () {
-      if (!WX) { $("heroWx").textContent = "Weather couldn't load. Check your connection."; $("wxNow").innerHTML = "<p class='muted'>Weather couldn't load. Check your connection and open this tab again.</p>"; }
+      if (!WX) {
+        $("heroWx").textContent = "Weather unavailable";
+        var msg = "<div class='empty'><p>The weather forecast didn't load.</p><button class='btn small' data-retry='wx'>Try again</button></div>";
+        $("todayHours").innerHTML = msg; $("wxNow").innerHTML = msg;
+      }
     });
   }
   function fetchJson(url, opts, ms) {
@@ -237,27 +267,24 @@
   function hourCell(h, i) {
     var w = wmo(h.weather_code[i], h.is_day ? h.is_day[i] : 1);
     var sn = h.snowfall[i] > 0.05 ? cm(h.snowfall[i]) + " cm" : "";
-    return "<div class='hr'><span>" + h.time[i].slice(11, 13) + "</span><span class='ic'>" + w.icon + "</span><b>" + Math.round(h.temperature_2m[i]) + "°</b><span class='sn'>" + sn + "</span></div>";
+    return "<div class='hr'><span>" + h.time[i].slice(11, 13) + ":00</span>" + w.icon + "<b>" + Math.round(h.temperature_2m[i]) + "°</b><span class='sn'>" + sn + "</span></div>";
   }
   function renderWeather() {
     if (!WX) return;
     var v = WX[0], t = WX[1], c = v.current, h = v.hourly, i = nowIndex(h);
     var w = wmo(c.weather_code, c.is_day);
     $("heroTemp").textContent = Math.round(c.temperature_2m) + "°";
-    $("heroWx").textContent = w.text + " · feels " + Math.round(c.apparent_temperature) + "°";
+    $("heroIc").innerHTML = w.icon;
+    $("heroWx").textContent = w.text + ", feels " + Math.round(c.apparent_temperature) + "°";
     var hero = $("hero");
     hero.classList.toggle("night", c.is_day === 0);
-    hero.classList.toggle("cloudy", c.weather_code >= 3 || c.cloud_cover > 70);
-    var snowing = [71, 73, 75, 77, 85, 86].indexOf(c.weather_code) >= 0;
-    document.querySelector(".flakes").style.opacity = snowing ? "1" : ".45";
+    hero.classList.toggle("grey", c.is_day !== 0 && (c.weather_code >= 3 || c.cloud_cover > 75));
+    hero.classList.toggle("snowing", [71, 73, 75, 77, 85, 86].indexOf(c.weather_code) >= 0);
 
-    $("tSnow").textContent = cm(sumNext(h.snowfall, i, 24)) + " · " + cm(sumNext(t.hourly.snowfall, i, 24)) + " cm";
-    $("tTop").textContent = Math.round(t.current.temperature_2m) + "°";
-    $("tTopS").textContent = "gusts " + Math.round(t.current.wind_gusts_10m) + " km/h";
     var fz = h.freezing_level_height && h.freezing_level_height[i];
-    $("tFreeze").textContent = fz != null ? (Math.round(fz / 50) * 50) + " m" : "–";
-    $("tSun").textContent = hmFromIso(v.daily.sunset[0]);
-    $("tSunS").textContent = "sunrise " + hmFromIso(v.daily.sunrise[0]) + " · sunset";
+    $("wxFacts").innerHTML = "<div>Top 2350 m<b>" + Math.round(t.current.temperature_2m) + "°</b></div>" +
+      "<div>Snow 24 h<b>" + cm(sumNext(t.hourly.snowfall, i, 24)) + " cm</b></div>" +
+      "<div>" + (fz != null ? "Zero line<b>" + (Math.round(fz / 50) * 50) + " m</b>" : "Sunset<b>" + hmFromIso(v.daily.sunset[0]) + "</b>") + "</div>";
     var hs = ""; for (var k = i; k < Math.min(h.time.length, i + 8); k++) hs += hourCell(h, k);
     $("todayHours").innerHTML = hs;
     renderWxTab();
@@ -270,14 +297,14 @@
     var fz = h.freezing_level_height && h.freezing_level_height[i] != null ? (Math.round(h.freezing_level_height[i] / 50) * 50) + " m" : "–";
     $("wxNow").innerHTML =
       "<span class='ic'>" + w.icon + "</span><span class='big'>" + Math.round(c.temperature_2m) + "°</span>" +
-      "<span>" + w.text + " · feels " + Math.round(c.apparent_temperature) + "°</span>" +
+      "<span class='cond'>" + w.text + ", feels " + Math.round(c.apparent_temperature) + "°</span>" +
       "<div class='wx-grid'>" +
-      "<div>Wind<b>" + Math.round(c.wind_speed_10m) + " km/h " + compassName(c.wind_direction_10m) + "</b></div>" +
-      "<div>Gusts<b>" + Math.round(c.wind_gusts_10m) + " km/h</b></div>" +
-      "<div>New snow 24 h<b>" + cm(sumNext(h.snowfall, i, 24)) + " cm</b></div>" +
-      "<div>Snow depth (model)<b>" + depth + "</b></div>" +
-      "<div>Freezing level<b>" + fz + "</b></div>" +
-      "<div>Sun<b>" + hmFromIso(d.sunrise[0]) + "–" + hmFromIso(d.sunset[0]) + "</b></div></div>";
+      "<div><span>Wind</span><b>" + Math.round(c.wind_speed_10m) + " km/h " + compassName(c.wind_direction_10m) + "</b></div>" +
+      "<div><span>Gusts</span><b>" + Math.round(c.wind_gusts_10m) + " km/h</b></div>" +
+      "<div><span>New snow 24 h</span><b>" + cm(sumNext(h.snowfall, i, 24)) + " cm</b></div>" +
+      "<div><span>Snow (model)</span><b>" + depth + "</b></div>" +
+      "<div><span>Freezing level</span><b>" + fz + "</b></div>" +
+      "<div><span>Daylight</span><b>" + hmFromIso(d.sunrise[0]) + "–" + hmFromIso(d.sunset[0]) + "</b></div></div>";
     var start = i, title = "Next 24 hours";
     if (wxDay != null) { start = h.time.indexOf(d.time[wxDay] + "T00:00"); title = fmtDay.format(new Date(d.time[wxDay] + "T12:00:00Z")); if (start < 0) start = i; }
     $("wxHoursTitle").textContent = title;
@@ -287,8 +314,8 @@
     d.time.forEach(function (day, j) {
       var dw = wmo(d.weather_code[j], 1);
       var b = el("button", "day" + (wxDay === j ? " on" : ""),
-        "<span>" + (j === 0 ? "Today" : fmtDay.format(new Date(day + "T12:00:00Z")).split(",")[0]) + "</span><span class='ic'>" + dw.icon + "</span>" +
-        "<span class='sn'>" + (d.snowfall_sum[j] >= 0.5 ? cm(d.snowfall_sum[j]) + " cm snow" : "") + "</span>" +
+        "<span>" + (j === 0 ? "Today" : fmtDay.format(new Date(day + "T12:00:00Z")).replace(",", "")) + "</span>" + dw.icon +
+        "<span class='sn'>" + (d.snowfall_sum[j] >= 0.5 ? cm(d.snowfall_sum[j]) + " cm" : "") + "</span>" +
         "<span class='t'>" + Math.round(d.temperature_2m_max[j]) + "° <span>" + Math.round(d.temperature_2m_min[j]) + "°</span></span>");
       b.addEventListener("click", function () { wxDay = wxDay === j ? null : j; renderWxTab(); });
       ds.appendChild(b);
@@ -315,7 +342,13 @@
     fetchJson(STATUS_URL + "?t=" + Math.floor(Date.now() / 120000), { cache: "no-store" }, 20000).then(function (d) {
       if (!d || !d.regions || !d.regions.lech) throw new Error("bad status");
       if (!ST || d.updated !== ST.updated) { ST = d; lsSet(LS.status, { t: Date.now(), data: d }); statusReady(); } else renderFresh();
-    }).catch(function () { if (!ST) { $("fresh").textContent = "The live status couldn't load. Ski Arlberg's own page has it."; $("fresh2").textContent = $("fresh").textContent; } });
+    }).catch(function () {
+      if (ST) return;
+      var m = "The live status didn't load. Ski Arlberg's own page has it.";
+      $("fresh").innerHTML = esc(m) + " <a href='https://www.skiarlberg.at/en/lech-zuers/live-info/cable-cars-lifts' target='_blank' rel='noopener'>Open Ski Arlberg</a>";
+      $("fresh2").innerHTML = $("fresh").innerHTML; $("liveBadge").textContent = "Offline"; $("liveBadge").className = "live-badge off";
+      $("liveList").innerHTML = "<div class='empty'><p>" + esc(m) + "</p><button class='btn small' data-retry='status'>Try again</button></div>";
+    });
   }
   function statusReady() { stListeners.forEach(function (f) { f(); }); renderLive(); }
   function ageMin() { return ST ? Math.round((Date.now() - Date.parse(ST.updated)) / 60000) : null; }
@@ -323,29 +356,38 @@
     if (!ST) return;
     var a = ageMin(), t = fmtHM.format(new Date(ST.updated));
     var txt = "Read from Ski Arlberg at " + t + (a != null && a >= 1 ? " (" + (a < 90 ? a + " min" : Math.round(a / 60) + " h") + " ago)" : " (just now)");
-    var lp = partsIn(new Date()), lm = lp.h * 60 + lp.mi;
-    if (a > 40) txt += ". That's older than usual, so check Ski Arlberg's live page before you rely on it.";
-    else if (lm >= 17 * 60 || lm < 8 * 60) txt += ". Ski Arlberg updates the status during the ski day, so in the evening this is the day's last report.";
-    ["fresh", "fresh2"].forEach(function (id) { $(id).textContent = txt; $(id).classList.toggle("old", a > 40); });
+    var lp = partsIn(new Date()), lm = lp.h * 60 + lp.mi, up = partsIn(new Date(ST.updated)), um = up.h * 60 + up.mi;
+    var sameDay = up.y === lp.y && up.m === lp.m && up.d === lp.d;
+    var offHours = lm >= 17 * 60 + 30 || lm < 8 * 60;
+    // Ski Arlberg reports during the ski day (about 8:00 to 17:00). In the evening and at night a late-afternoon reading is the latest there is.
+    var final = offHours && a < 18 * 60 && (um >= 15 * 60 || !sameDay);
+    var state = final ? "final" : a > 40 ? "old" : "";
+    if (final) txt = "Today's final report, read at " + t + ". Ski Arlberg updates again in the morning.";
+    else if (a > 40) txt += ". That's older than usual, so check Ski Arlberg's live page before you rely on it.";
+    ["fresh", "fresh2"].forEach(function (id) { $(id).textContent = txt; $(id).className = "fresh" + (state ? " " + state : ""); });
+    var bd = $("liveBadge"); bd.textContent = final ? "Final report" : a > 40 ? "Not current" : "Live"; bd.className = "live-badge" + (state ? " " + state : "");
   }
   function countOpen(arr) { var o = 0; (arr || []).forEach(function (x) { if (x.state === "open") o++; }); return o; }
   var AVAL_COLORS = ["#ccff66", "#ffff00", "#ff9900", "#ff0000", "#8b0000"];
   function renderLive() {
     if (!ST) return;
     var r = ST.regions.lech;
-    $("sLifts").textContent = countOpen(r.lifts) + "/" + (r.lifts || []).length;
-    $("sRuns").textContent = countOpen(r.slopes) + "/" + (r.slopes || []).length;
+    var nl = (r.lifts || []).length, ns = (r.slopes || []).length, ol = countOpen(r.lifts), os = countOpen(r.slopes);
+    $("sLifts").textContent = ol + "/" + nl; $("sRuns").textContent = os + "/" + ns;
+    $("barLifts").style.width = (nl ? ol / nl * 100 : 0) + "%"; $("barRuns").style.width = (ns ? os / ns * 100 : 0) + "%";
     var closed = (r.lifts || []).filter(function (l) { return l.state !== "open"; }).map(function (l) { return l.name; });
-    $("closedLine").innerHTML = closed.length ? "Lifts closed in Lech Zürs: <b>" + esc(closed.slice(0, 6).join(", ")) + "</b>" + (closed.length > 6 ? " and " + (closed.length - 6) + " more" : "") : "All Lech Zürs lifts are open.";
+    $("closedLine").innerHTML = closed.length ? "Closed in Lech Zürs:<br>" + closed.slice(0, 8).map(function (n) { return "<span class='tag'>" + esc(n) + "</span>"; }).join("") + (closed.length > 8 ? " <span class='muted'>and " + (closed.length - 8) + " more</span>" : "") : "<span class='ok'>All Lech Zürs lifts are open.</span>";
     renderFresh();
     var sn = ST.snow;
     if (sn && sn.mountain_cm != null) {
       $("snowCard").hidden = false;
       var av = sn.avalanche_level ? "<span class='aval' style='background:" + AVAL_COLORS[sn.avalanche_level - 1] + "'>" + sn.avalanche_level + "</span>" + esc(sn.avalanche_name) : "–";
-      var g = "<div>Mountain<b>" + sn.mountain_cm + " cm</b></div><div>Valley<b>" + sn.valley_cm + " cm</b></div><div>New snow<b>" + (sn.new_cm != null ? sn.new_cm + " cm" : "–") + "</b></div>" +
-        "<div>Last snowfall<b>" + esc(sn.last_snowfall || "–") + "</b></div><div>Snow<b>" + esc(sn.condition || "–") + "</b></div><div>Avalanche<b>" + av + "</b></div>";
-      (sn.temps || []).slice(0, 6).forEach(function (t) { g += "<div>" + esc(t.name) + "<b>" + t.temp + "°</b></div>"; });
-      $("snowGrid").innerHTML = g;
+      $("snowTop").textContent = sn.mountain_cm + " cm"; $("snowValley").textContent = sn.valley_cm + " cm";
+      var cap = function (x) { x = String(x || "–"); return x.charAt(0).toUpperCase() + x.slice(1); };
+      var g = "<div><dt>New snow</dt><dd>" + (sn.new_cm != null ? sn.new_cm + " cm" : "–") + "</dd></div><div><dt>Last snowfall</dt><dd>" + esc(cap(sn.last_snowfall)) + "</dd></div>" +
+        "<div><dt>Snow</dt><dd>" + esc(cap(sn.condition)) + "</dd></div><div><dt>Avalanche</dt><dd>" + av + "</dd></div>";
+      $("snowFacts").innerHTML = g;
+      $("snowTemps").innerHTML = (sn.temps || []).slice(0, 6).map(function (t) { return "<span>" + esc(t.name.split(",")[0]) + "<b>" + String(t.temp).replace("-", "−") + "°</b></span>"; }).join("");
     }
     var cams = ST.webcams || [];
     if (cams.length) {
@@ -365,19 +407,28 @@
     if (!ST) return;
     var reg = ST.regions[stRegion] || {}, items = (reg[stView] || []).slice();
     var box = $("liveList"); box.innerHTML = "";
+    var word = stView === "lifts" ? "lifts" : "pistes";
+    $("listSum").textContent = items.length ? countOpen(items) + " of " + items.length + " " + word + " open" : REGION_NAME[stRegion];
     var shown = items.filter(function (x) { return stFilter === "all" || (stFilter === "open" ? x.state === "open" : x.state !== "open"); });
-    if (!items.length) { box.innerHTML = "<p class='muted'>No " + stView + " in the live status for " + REGION_NAME[stRegion] + " just now.</p>"; return; }
-    if (stView === "slopes") shown.sort(function (a, b) { return (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999); });
-    var head = el("div", "muted small", countOpen(items) + " of " + items.length + " " + (stView === "lifts" ? "lifts" : "pistes") + " open in " + REGION_NAME[stRegion]);
-    head.style.padding = "8px 0 2px"; box.appendChild(head);
-    shown.forEach(function (x) {
-      var cls = x.state === "open" ? "" : x.state === "closed" ? "closed" : "unknown";
-      var title, sub;
-      if (stView === "lifts") { title = esc(x.name); sub = esc(x.type || "") + (x.hours ? " · " + esc(x.hours) : ""); }
-      else { title = (x.num ? "<span class='num " + esc(x.difficulty) + "'>" + esc(x.num) + "</span>" : "") + esc(x.name); sub = { easy: "Easy", medium: "Medium", hard: "Difficult", route: "Ski route" }[x.difficulty] || esc(x.type || ""); }
-      var b = el("button", "row", "<i class='dot " + cls + "'></i><div><b>" + title + "</b><span>" + sub + "</span></div><span class='st " + cls + "'>" + esc(x.state) + "</span>");
-      b.addEventListener("click", function () { mapView = "live"; go("map"); MAP.focusLive(stView, stRegion, x); });
-      box.appendChild(b);
+    if (!items.length) { box.innerHTML = "<div class='empty'><p>No " + word + " in Ski Arlberg's live list for " + REGION_NAME[stRegion] + " just now.</p></div>"; return; }
+    if (!shown.length) { box.innerHTML = "<div class='empty'><p>" + (stFilter === "closed" ? "Nothing is closed. Every " + word.slice(0, -1) + " in " + REGION_NAME[stRegion] + " is open." : "Nothing is open right now.") + "</p></div>"; return; }
+    var byNum = function (a, b) { return (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999) || a.name.localeCompare(b.name); };
+    var byName = function (a, b) { return a.name.localeCompare(b.name, "de"); };
+    var notOpen = shown.filter(function (x) { return x.state !== "open"; }).sort(stView === "lifts" ? byName : byNum);
+    var open = shown.filter(function (x) { return x.state === "open"; }).sort(stView === "lifts" ? byName : byNum);
+    [["Closed or not reported", notOpen], ["Open", open]].forEach(function (grp) {
+      if (!grp[1].length) return;
+      box.appendChild(el("div", "list-sec", grp[0] + " · " + grp[1].length));
+      grp[1].forEach(function (x) {
+        var cls = x.state === "open" ? "" : x.state === "closed" ? "closed" : "unknown";
+        var title, sub;
+        if (stView === "lifts") { title = esc(x.name); sub = esc(x.type || "") + (x.hours ? " · " + esc(String(x.hours).replace(/\s*-\s*/, "–")) : ""); }
+        else { title = (x.num ? "<span class='num " + esc(x.difficulty) + "'>" + esc(x.num) + "</span>" : "") + esc(x.name); sub = { easy: "Easy", medium: "Medium", hard: "Difficult", route: "Ski route" }[x.difficulty] || esc(x.type || ""); }
+        var label = { open: "Open", closed: "Closed" }[x.state] || "Not reported";
+        var b = el("button", "row", "<div><b>" + title + "</b><span class='sub'>" + sub + "</span></div><span class='pill " + cls + "'>" + label + "</span>");
+        b.addEventListener("click", function () { mapView = "live"; go("map"); MAP.focusLive(stView, stRegion, x); });
+        box.appendChild(b);
+      });
     });
   }
   function chipGroup(id, attr, fn) {
@@ -392,7 +443,7 @@
   chipGroup("lvSeg", "lv", function (v) { stView = v; renderLiveList(); });
   chipGroup("stateChips", "st", function (v) { stFilter = v; renderLiveList(); });
   document.addEventListener("click", function (e) {
-    var b = e.target.closest(".big-stat[data-lv]"); if (!b) return;
+    var b = e.target.closest(".stat[data-lv]"); if (!b) return;
     stView = b.dataset.lv; stRegion = "lech";
     Array.prototype.forEach.call(document.querySelectorAll("#lvSeg button"), function (x) { x.classList.toggle("on", x.dataset.lv === stView); });
     Array.prototype.forEach.call(document.querySelectorAll("#regionChips button"), function (x) { x.classList.toggle("on", x.dataset.region === "lech"); });
@@ -448,7 +499,10 @@
   var LIFT_TYPES = { cable_car: "Cable car", gondola: "Gondola", mixed_lift: "Combined lift", chair_lift: "Chairlift", drag_lift: "Drag lift", "t-bar": "T-bar", "j-bar": "J-bar", platter: "Button lift", rope_tow: "Rope tow", magic_carpet: "Magic carpet", zip_line: "Zip line" };
   var CAT_OF = { restaurant: "food", fast_food: "food", cafe: "drink", bar: "drink", pub: "drink", biergarten: "drink" };
   var KIND = { restaurant: "Restaurant", fast_food: "Snack bar", cafe: "Café", bar: "Bar", pub: "Pub", biergarten: "Beer garden", alpine_hut: "Mountain hut" };
-  var CAT_ICON = { food: "🍽️", drink: "🍺", hut: "🛖" };
+  var CAT_ICON = {
+    food: "<svg viewBox='0 0 24 24'><path d='M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2.2 1.2-3.5 3.7-3.5 7v3H16'/></svg>",
+    drink: "<svg viewBox='0 0 24 24'><path d='M6 4h10v6a5 5 0 0 1-10 0zM16 6h1.5a2.5 2.5 0 0 1 0 5H16M11 15v5M7.5 20h7'/></svg>",
+    hut: "<svg viewBox='0 0 24 24'><path d='M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5'/></svg>" };
   function processOsm(json) {
     var pistes = [], lifts = [], spots = [];
     (json.elements || []).forEach(function (x) {
@@ -492,7 +546,8 @@
   function osmReady() { osmListeners.forEach(function (f) { f(); }); renderSpots(); }
   function osmFailed() {
     if (OSM) return;
-    $("spotMeta").textContent = "Places from OpenStreetMap couldn't load. Check your connection and open the app again.";
+    $("spotMeta").textContent = "";
+    $("spotList").innerHTML = "<div class='empty'><p>The places from OpenStreetMap didn't load. Its free service is sometimes busy.</p><button class='btn small' data-retry='osm'>Try again</button></div>";
     MAP.message("Pistes and lifts from OpenStreetMap couldn't load. The base map still works.");
   }
   function onOsm(f) { osmListeners.push(f); if (OSM) f(); }
@@ -539,10 +594,11 @@
     });
     $("spotMeta").textContent = list.length + " of " + OSM.spots.length + " places" + (me ? ", nearest first" : "");
     var box = $("spotList"); box.innerHTML = "";
+    if (!list.length) box.innerHTML = "<div class='empty'><p>" + (spotCat === "mine" ? "You haven't rated a place yet. Open one on the map and tap the stars." : "No place matches.") + "</p></div>";
     list.slice(0, 200).forEach(function (s) {
       var r = ratings[s.id], my = r && r.s ? "★ " + r.s : (r && r.note ? "note" : "");
       var where = me ? (s._d < 950 ? Math.round(s._d / 10) * 10 + " m" : (s._d / 1000).toFixed(1) + " km") : areaOf(s);
-      var b = el("button", "spot", "<span class='ic'>" + CAT_ICON[s.cat] + "</span><div><b>" + esc(s.name) + "</b><span>" + esc(s.kind) + " · " + esc(where) + (s.ele ? " · " + s.ele + " m" : "") + "</span></div><span class='my'>" + my + "</span>");
+      var b = el("button", "row spot", "<span class='ic " + s.cat + "'>" + CAT_ICON[s.cat] + "</span><div><b>" + esc(s.name) + "</b><span class='sub'>" + esc(s.kind) + " · " + esc(where) + (s.ele ? " · " + s.ele + " m" : "") + "</span></div><span class='my'>" + my + "</span>");
       b.addEventListener("click", function () { mapView = "live"; go("map"); MAP.focusSpot(s); });
       box.appendChild(b);
     });
@@ -704,6 +760,7 @@
       map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
       map.on("load", function () {
         loaded = true;
+        var at = mapEl.querySelector(".maplibregl-ctrl-attrib"); if (at) { at.classList.remove("maplibregl-compact-show"); at.removeAttribute("open"); }
         map.addSource("pistes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addSource("lifts", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addSource("spots", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -752,8 +809,9 @@
       if (!ST) return "";
       var t = fmtHM.format(new Date(ST.updated));
       if (!p.st) return "<div class='small muted'>Not matched to Ski Arlberg's live list, so check its live page.</div>";
-      return "<div class='small'><b style='color:" + (p.st === "open" ? "#2f9e44" : p.st === "closed" ? "#d81e2c" : "#868e96") + "'>" + esc(p.st.charAt(0).toUpperCase() + p.st.slice(1)) + "</b>" +
-        (p.hours ? " · " + esc(p.hours) : "") + " <span class='muted'>(Ski Arlberg, " + t + ")</span></div>" +
+      var cls = p.st === "open" ? "" : p.st === "closed" ? "closed" : "unknown";
+      return "<div><span class='pill " + cls + "'>" + ({ open: "Open", closed: "Closed" }[p.st] || "Not reported") + "</span></div>" +
+        "<div class='small muted'>" + (p.hours ? esc(String(p.hours).replace(/\s*-\s*/, "–")) + " · " : "") + "Ski Arlberg, " + t + "</div>" +
         (p.focus ? "<div class='small' style='margin-top:4px'><a href='#' data-official='" + esc(p.focus) + "'>Show on the official map</a></div>" : "");
     }
     function showPopup(ll, html) { if (popup) popup.remove(); popup = new maplibregl.Popup({ closeButton: true, maxWidth: "260px", offset: 10 }).setLngLat(ll).setHTML(html).addTo(map); return popup; }
@@ -797,7 +855,7 @@
       if (m === "3d") {
         map.setTerrain({ source: "dem", exaggeration: 1.3 });
         vis("hill", true);
-        if (!seen3d) { seen3d = true; map.easeTo({ center: [10.152, 47.199], zoom: 12.3, pitch: 62, bearing: -25, duration: 1200 }); }
+        if (!seen3d) { seen3d = true; map.easeTo({ center: [10.150, 47.205], zoom: 11.9, pitch: 60, bearing: 345, duration: 1200 }); }
         else map.easeTo({ pitch: 62, bearing: map.getBearing() || -25, duration: 900 });
         applyHeatVisibility();
         updateSunUi(); updateHeat();
@@ -820,7 +878,7 @@
     }
     function show(name, opts) {
       if (!map && !failed) init();
-      var host = $(name === "3d" ? "mapHost3d" : "mapHost2d");
+      var host = $("mapHost");
       if (!map) {
         if (mapEl && mapEl.parentNode !== host) host.appendChild(mapEl);
         host.innerHTML = "<div class='map-fail'><h3>The map couldn't start on this device</h3><p class='muted small'>" + esc(failed || "") + "</p><p class='small'>The lift and piste lists on the Lifts tab still work, and Ski Arlberg's official map opens with the button below.</p></div>";
@@ -843,7 +901,7 @@
       $("needle").style.transform = "rotate(" + s.az + "deg)";
       $("compass").classList.toggle("down", s.alt <= 0);
       $("sunLine").textContent = minToHM(x.mins) + " · " + (s.alt > 0 ? "sun " + Math.round(s.alt) + "° high, from " + compassName(s.az) : "sun below the horizon");
-      $("sunLine2").textContent = "Sunrise " + minToHM(t.rise) + " · sunset " + minToHM(t.set) + " in Lech (flat horizon). Mountains shade earlier.";
+      $("sunLine2").textContent = "Sunrise " + minToHM(t.rise) + " · sunset " + minToHM(t.set) + " in Lech";
       if (loaded && map.getLayer("hill")) {
         map.setPaintProperty("hill", "hillshade-illumination-direction", Math.round(s.az) % 360);
         map.setPaintProperty("hill", "hillshade-exaggeration", s.alt > 0 ? Math.min(0.85, 0.4 + (40 - Math.min(40, s.alt)) / 60) : 0.25);
@@ -925,7 +983,12 @@
       }).catch(function () {});
     }
   }
-  (function () { var p = partsIn(new Date()), t = SUN.times(p.y, p.m, p.d, 47.2085, 10.1419); if (!WX) { $("tSun").textContent = minToHM(t.set); $("tSunS").textContent = "sunrise " + minToHM(t.rise) + " · sunset"; } })();
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-retry]"); if (!b) return;
+    b.textContent = "Trying…"; b.disabled = true;
+    var k = b.dataset.retry;
+    if (k === "wx") loadWeather(true); else if (k === "status") loadStatus(); else if (k === "osm") { try { localStorage.removeItem(LS.osm); } catch (x) {} loadOsm(); }
+  });
   go(location.hash.slice(1) || "today");
   loadStatus();
   setTimeout(loadOsm, 300);
