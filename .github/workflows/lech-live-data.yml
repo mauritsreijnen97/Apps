@@ -1,0 +1,36 @@
+name: Lech Live status
+
+# Reads Ski Arlberg's public live info (lifts, ski runs, snow report, webcams) about every
+# 10 minutes and saves it as status.json on the lech-live-data branch, where Lech Live reads it.
+on:
+  schedule:
+    - cron: "4,14,24,34,44,54 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lech-live-data
+  cancel-in-progress: false
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Read Ski Arlberg live info
+        run: python3 -I .github/scripts/lech_status.py "$RUNNER_TEMP/status.json"
+      - name: Save status.json to the lech-live-data branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/data" && cp "$RUNNER_TEMP/status.json" "$RUNNER_TEMP/data/status.json"
+          cd "$RUNNER_TEMP/data"
+          git init -q -b lech-live-data
+          git add status.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Lech live status $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lech-live-data
