@@ -335,7 +335,7 @@
       cams.forEach(function (c) {
         var src = c.img + (c.img.indexOf("?") < 0 ? "?" : "&") + "t=" + Math.floor(Date.now() / 600000);
         var b = el("button", "cam", "<img loading='lazy' alt='' src='" + esc(src) + "'><b>" + esc(c.name) + "</b><span>" + (c.alt_m ? c.alt_m + " m" : "") + (c.temp != null ? " · " + c.temp + "°" : "") + "</span>");
-        b.querySelector("img").addEventListener("error", function () { b.hidden = true; });
+        b.querySelector("img").addEventListener("error", function () { b.hidden = true; if (!box.querySelector(".cam:not([hidden])")) $("camCard").hidden = true; });
         b.addEventListener("click", function () { $("camTitle").textContent = c.name; $("camBig").src = src; $("camInfo").textContent = "Webcam image via Ski Arlberg" + (c.alt_m ? " · " + c.alt_m + " m" : ""); openSheet($("camSheet")); });
         box.appendChild(b);
       });
@@ -642,7 +642,7 @@
 
   /* ---------- map ---------- */
   var MAP = (function () {
-    var map = null, failed = null, mapEl = null, mode = null, heat = "sun", loaded = false, msgEl = null, pending = null, sunNow = null, popup = null;
+    var map = null, failed = null, seen3d = false, mapEl = null, mode = null, heat = "sun", loaded = false, msgEl = null, pending = null, sunNow = null, popup = null;
     var DIFF_COLOR = ["match", ["get", "diff"], "easy", "#1f6fd1", "inter", "#d81e2c", "adv", "#111111", "route", "#f08c00", "#6b7a90"];
     var PISTE_COLOR = ["case", ["==", ["get", "st"], "closed"], "#9aa4b2", DIFF_COLOR];
     var SUN_COLOR = ["interpolate", ["linear"], ["get", "sun"], -1, "#2c3e6b", -0.01, "#3c5c99", 0, "#7f9ccc", 0.2, "#ffe08a", 0.5, "#ffb000", 0.85, "#ff6d00"];
@@ -777,7 +777,8 @@
       if (m === "3d") {
         map.setTerrain({ source: "dem", exaggeration: 1.3 });
         vis("hill", true);
-        map.easeTo({ pitch: 62, bearing: map.getBearing() || -20, duration: 900 });
+        if (!seen3d) { seen3d = true; map.easeTo({ center: [10.152, 47.199], zoom: 12.3, pitch: 62, bearing: -25, duration: 1200 }); }
+        else map.easeTo({ pitch: 62, bearing: map.getBearing() || -25, duration: 900 });
         applyHeatVisibility();
         updateSunUi(); updateHeat();
       } else {
@@ -807,6 +808,7 @@
       }
       if (mapEl.parentNode !== host) { host.appendChild(mapEl); if (msgEl) host.appendChild(msgEl); }
       requestAnimationFrame(function () { map.resize(); });
+      if (popup && mode && mode !== name) { popup.remove(); popup = null; }
       mode = name; setMode(name);
     }
     /* sun */
@@ -844,7 +846,11 @@
     }
     slider.addEventListener("input", function () { updateSunUi(); updateHeat(); });
     $("sunNow").addEventListener("click", function () { setSliderNow(); updateSunUi(); updateHeat(); });
-    function setSliderNow() { var p = partsIn(new Date()), m = p.h * 60 + p.mi; slider.value = Math.max(+slider.min, Math.min(+slider.max, Math.round(m / 10) * 10)); }
+    function setSliderNow() {
+      var p = partsIn(new Date()), m = p.h * 60 + p.mi, t = SUN.times(p.y, p.m, p.d, 47.2085, 10.1419);
+      if (t.rise != null && t.set != null && (m < t.rise || m > t.set)) m = 12 * 60; // night: show midday
+      slider.value = Math.max(+slider.min, Math.min(+slider.max, Math.round(m / 10) * 10));
+    }
     setSliderNow();
     Array.prototype.forEach.call(document.querySelectorAll("#heatSeg button"), function (b) {
       b.addEventListener("click", function () {

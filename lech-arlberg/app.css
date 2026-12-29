@@ -199,3 +199,9 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .num.medium{background:#d81e2c}.num.hard{background:#111}.num.route{background:#f08c00}
 .lg.closed{background:repeating-linear-gradient(90deg,#9aa4b2 0 4px,transparent 4px 7px)}
 .map-fail{padding:28px 20px;display:grid;gap:8px;align-content:center;height:100%;text-align:center}
+.wrap{grid-template-columns:minmax(0,1fr)}
+.wrap>*{min-width:0}
+.card,.tiles,.live-sum,.btn-row,.snow-grid,.wx-grid{min-width:0}
+.live-sum>*,.btn-row>*,.snow-grid>*,.wx-grid>*,.tiles>*{min-width:0}
+.btn{overflow:hidden;text-overflow:ellipsis}
+.snow-grid b,.wx-grid b{overflow-wrap:anywhere}
