@@ -1,6 +1,6 @@
 // Lech Live: keeps the app itself available offline. Map tiles and live data always come from the network.
-var CACHE = "lechlive-v9";
-var SHELL = ["./", "./index.html", "./app.css?v=9", "./app.js?v=9", "./vendor/maplibre-gl.js", "./vendor/maplibre-gl.css", "./icon.svg", "./manifest.webmanifest", "./img/lech.webp"];
+var CACHE = "lechlive-v10";
+var SHELL = ["./", "./index.html", "./app.css?v=10", "./app.js?v=10", "./vendor/maplibre-gl.js", "./vendor/maplibre-gl.css", "./icon.svg", "./manifest.webmanifest", "./img/lech.webp?v=2"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n !== CACHE; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); }));

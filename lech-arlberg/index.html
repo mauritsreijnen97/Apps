@@ -14,9 +14,9 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preload" as="font" type="font/woff2" href="./fonts/fraunces-latin-600-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="./fonts/inter-latin-600-normal.woff2" crossorigin>
-<link rel="preload" as="image" href="./img/lech.webp">
+<link rel="preload" as="image" href="./img/lech.webp?v=2">
 <link rel="stylesheet" href="./vendor/maplibre-gl.css">
-<link rel="stylesheet" href="./app.css?v=9">
+<link rel="stylesheet" href="./app.css?v=10">
 </head>
 <body>
 <header class="top" id="top">
@@ -31,7 +31,7 @@
   <!-- TODAY -->
   <section class="tab" id="tab-today" data-tab="today">
     <div class="hero" id="hero">
-      <img class="hero-img" id="heroImg" src="./img/lech.webp" alt="" width="1200" height="825">
+      <img class="hero-img" id="heroImg" src="./img/lech.webp?v=2" alt="" width="1200" height="825">
       <div class="hero-night" aria-hidden="true"></div>
       <div class="hero-stars" aria-hidden="true"></div>
       <div class="hero-sky" aria-hidden="true"></div>
@@ -98,7 +98,7 @@
           <li><b>Live map lines and spots:</b> © OpenStreetMap contributors, loaded on your phone. Open or closed comes from Ski Arlberg where the names match.</li>
           <li><b>Sun, shade and steepness:</b> my own estimate from the terrain and the sun's position.</li>
           <li><b>Fonts:</b> Fraunces and Inter, under the SIL Open Font License.</li>
-          <li><b>Pictures:</b> rendered for this app from elevation data (AWS Terrain Tiles; sources include EU-DEM and SRTM). They show the real terrain, not photos. The Omeshorn position is checked against komoot and the elevation data.</li>
+          <li><b>Pictures:</b> rendered for this app from elevation data (AWS Terrain Tiles; sources include EU-DEM and SRTM). They show the real terrain, not photos. The Omeshorn label's position is checked against komoot and the elevation data.</li>
         </ul>
         <p class="muted small">Lech Live is a private app, not an official app of Ski Arlberg or Lech Zürs Tourismus.</p>
       </details>
@@ -212,6 +212,6 @@
 </div>
 
 <script src="./vendor/maplibre-gl.js"></script>
-<script src="./app.js?v=9"></script>
+<script src="./app.js?v=10"></script>
 </body>
 </html>

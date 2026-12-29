@@ -162,7 +162,7 @@
     if (manual) lsSet(LS.place, p.id);
     $("placeName").textContent = p.name;
     var img = { lech: "lech", oberlech: "lech", zuers: "zuers", warth: "warth", schroecken: "warth", stuben: "stanton", stchristoph: "stanton", stanton: "stanton" }[p.id] || "lech";
-    var hi = $("heroImg"), nsrc = "./img/" + img + ".webp";
+    var hi = $("heroImg"), nsrc = "./img/" + img + ".webp" + (img === "lech" ? "?v=2" : "");
     if (hi.getAttribute("src") !== nsrc) hi.setAttribute("src", nsrc);
     $("placeAlt").textContent = p.alt + " m";
     $("wxSegVillage").textContent = p.name + " " + p.alt + " m";
