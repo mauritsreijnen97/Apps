@@ -198,3 +198,4 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .num{display:inline-block;min-width:30px;padding:1px 5px;margin-right:6px;border-radius:6px;font-size:12px;font-weight:800;text-align:center;color:#fff;background:#1f6fd1}
 .num.medium{background:#d81e2c}.num.hard{background:#111}.num.route{background:#f08c00}
 .lg.closed{background:repeating-linear-gradient(90deg,#9aa4b2 0 4px,transparent 4px 7px)}
+.map-fail{padding:28px 20px;display:grid;gap:8px;align-content:center;height:100%;text-align:center}

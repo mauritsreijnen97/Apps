@@ -287,7 +287,7 @@
 
 
   /* ---------- live status from Ski Arlberg (read by the GitHub job about every 10 minutes) ---------- */
-  var STATUS_URL = "https://raw.githubusercontent.com/mauritsreijnen97/apps/lech-live-data/status.json";
+  var STATUS_URL = "https://raw.githubusercontent.com/mauritsreijnen97/Apps/lech-live-data/status.json";
   var ST = null, stRegion = "lech", stView = "lifts", stFilter = "all", stListeners = [];
   var REGION_OF_PLACE = { lech: "lech", oberlech: "lech", zuers: "lech", warth: "warth", schroecken: "warth", stuben: "stanton", stchristoph: "stanton", stanton: "stanton" };
   var REGION_NAME = { lech: "Lech Zürs", warth: "Warth-Schröcken", stanton: "St. Anton" };
@@ -642,7 +642,7 @@
 
   /* ---------- map ---------- */
   var MAP = (function () {
-    var map = null, mapEl = null, mode = null, heat = "sun", loaded = false, msgEl = null, pending = null, sunNow = null, popup = null;
+    var map = null, failed = null, mapEl = null, mode = null, heat = "sun", loaded = false, msgEl = null, pending = null, sunNow = null, popup = null;
     var DIFF_COLOR = ["match", ["get", "diff"], "easy", "#1f6fd1", "inter", "#d81e2c", "adv", "#111111", "route", "#f08c00", "#6b7a90"];
     var PISTE_COLOR = ["case", ["==", ["get", "st"], "closed"], "#9aa4b2", DIFF_COLOR];
     var SUN_COLOR = ["interpolate", ["linear"], ["get", "sun"], -1, "#2c3e6b", -0.01, "#3c5c99", 0, "#7f9ccc", 0.2, "#ffe08a", 0.5, "#ffb000", 0.85, "#ff6d00"];
@@ -672,8 +672,14 @@
     }
     function init() {
       mapEl = el("div"); mapEl.id = "map";
-      map = new maplibregl.Map({ container: mapEl, style: style(), center: [10.165, 47.195], zoom: 11.4, maxPitch: 78, attributionControl: { compact: true },
-        maxBounds: [[BBOX.w - 0.25, BBOX.s - 0.15], [BBOX.e + 0.25, BBOX.n + 0.15]] });
+      try {
+        map = new maplibregl.Map({ container: mapEl, style: style(), center: [10.165, 47.195], zoom: 11.4, maxPitch: 78, attributionControl: { compact: true },
+          maxBounds: [[BBOX.w - 0.25, BBOX.s - 0.15], [BBOX.e + 0.25, BBOX.n + 0.15]] });
+      } catch (err) {
+        map = null; failed = String(err && err.message || err);
+        return;
+      }
+      map.on("error", function (ev) { if (window.console) console.warn("map", ev && ev.error && ev.error.message); });
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
       map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), "top-right");
       map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
@@ -792,8 +798,13 @@
       else lg.innerHTML = "<i class='lg easy'></i>Easy <i class='lg inter'></i>Medium <i class='lg adv'></i>Difficult <i class='lg route'></i>Ski route";
     }
     function show(name, opts) {
-      if (!map) init();
+      if (!map && !failed) init();
       var host = $(name === "3d" ? "mapHost3d" : "mapHost2d");
+      if (!map) {
+        if (mapEl && mapEl.parentNode !== host) host.appendChild(mapEl);
+        host.innerHTML = "<div class='map-fail'><h3>The map couldn't start on this device</h3><p class='muted small'>" + esc(failed || "") + "</p><p class='small'>The lift and piste lists on the Lifts tab still work, and Ski Arlberg's official map opens with the button below.</p></div>";
+        return;
+      }
       if (mapEl.parentNode !== host) { host.appendChild(mapEl); if (msgEl) host.appendChild(msgEl); }
       requestAnimationFrame(function () { map.resize(); });
       mode = name; setMode(name);
@@ -843,10 +854,12 @@
       });
     });
     function focusSpot(s) {
+      if (!map) return;
       var doIt = function () { map.flyTo({ center: [s.lon, s.lat], zoom: 15, duration: 900 }); openSpot(s); };
       if (loaded) doIt(); else map.once("load", function () { setTimeout(doIt, 50); });
     }
     function focusLive(view, region, item) {
+      if (!map) return;
       var doIt = function () {
         if (!OSM) { showMsgOnce(); return; }
         var hit = null;
