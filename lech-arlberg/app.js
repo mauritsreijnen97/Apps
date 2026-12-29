@@ -121,7 +121,7 @@
     var off = v === "official";
     $("officialHost").hidden = !off; $("officialBar").hidden = !off;
     $("mapHost").hidden = off; $("liveBar").hidden = v !== "live"; $("sunPanel").hidden = v !== "3d";
-    $("tab-map").classList.toggle("sun", v === "3d");
+    $("tab-map").classList.toggle("sun", v === "3d"); $("tab-map").classList.toggle("official", v === "official");
     if (off) { var f = $("officialMap"), src = officialSrc(focus); if (focus || !f.getAttribute("src")) f.setAttribute("src", src); }
     else if (current === "map") MAP.show(v === "3d" ? "3d" : "map");
   }
@@ -285,7 +285,7 @@
     var fz = h.freezing_level_height && h.freezing_level_height[i];
     $("wxFacts").innerHTML = "<div>Top 2350 m<b>" + tC(t.current.temperature_2m) + "°</b></div>" +
       "<div>Snow 24 h<b>" + cm(sumNext(t.hourly.snowfall, i, 24)) + " cm</b></div>" +
-      "<div>" + (fz != null ? "Zero line<b>" + (Math.round(fz / 50) * 50) + " m</b>" : "Sunset<b>" + hmFromIso(v.daily.sunset[0]) + "</b>") + "</div>";
+      "<div>" + (fz != null ? "Freezing level<b>" + (Math.round(fz / 50) * 50) + " m</b>" : "Sunset<b>" + hmFromIso(v.daily.sunset[0]) + "</b>") + "</div>";
     var hs = ""; for (var k = i; k < Math.min(h.time.length, i + 8); k++) hs += hourCell(h, k);
     $("todayHours").innerHTML = hs;
     renderWxTab();
@@ -386,7 +386,7 @@
       $("snowTop").textContent = sn.mountain_cm + " cm"; $("snowValley").textContent = sn.valley_cm + " cm";
       var cap = function (x) { x = String(x || "–"); return x.charAt(0).toUpperCase() + x.slice(1); };
       var g = "<div><dt>New snow</dt><dd>" + (sn.new_cm != null ? sn.new_cm + " cm" : "–") + "</dd></div><div><dt>Last snowfall</dt><dd>" + esc(cap(sn.last_snowfall)) + "</dd></div>" +
-        "<div><dt>Snow</dt><dd>" + esc(cap(sn.condition)) + "</dd></div><div><dt>Avalanche</dt><dd>" + av + "</dd></div>";
+        "<div><dt>Conditions</dt><dd>" + esc(cap(sn.condition)) + "</dd></div><div><dt>Avalanche</dt><dd>" + av + "</dd></div>";
       $("snowFacts").innerHTML = g;
       $("snowTemps").innerHTML = (sn.temps || []).slice(0, 6).map(function (t) { return "<span>" + esc(t.name.split(",")[0]) + "<b>" + String(t.temp).replace("-", "−") + "°</b></span>"; }).join("");
     }
@@ -545,11 +545,13 @@
     })();
   }
   function osmReady() { osmListeners.forEach(function (f) { f(); }); renderSpots(); }
+  var osmGaveUp = false;
   function osmFailed() {
+    osmGaveUp = true;
     if (OSM) return;
     $("spotMeta").textContent = "";
     $("spotList").innerHTML = "<div class='empty'><p>The places from OpenStreetMap didn't load. Its free service is sometimes busy.</p><button class='btn small' data-retry='osm'>Try again</button></div>";
-    MAP.message("Pistes and lifts from OpenStreetMap couldn't load. The base map still works.");
+    MAP.message("The piste and lift lines from OpenStreetMap didn't load. The map itself still works.");
   }
   function onOsm(f) { osmListeners.push(f); if (OSM) f(); }
 
@@ -719,6 +721,41 @@
   /* ---------- map ---------- */
   var MAP = (function () {
     var map = null, failed = null, seen3d = false, mapEl = null, mode = null, heat = "sun", loaded = false, msgEl = null, pending = null, sunNow = null, popup = null;
+    var SH = { w: 10.07, e: 10.22, n: 47.245, s: 47.150, W: 200, H: 190 };
+    var BLANK_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    var shadeCanvas = null;
+    function drawSunshade(sun) {
+      if (!shadeCanvas) { shadeCanvas = document.createElement("canvas"); shadeCanvas.width = SH.W; shadeCanvas.height = SH.H; }
+      var g = shadeCanvas.getContext("2d"), img = g.createImageData(SH.W, SH.H), d = img.data;
+      var mLat = 111320, sx = Math.sin(rad(sun.az)) * Math.cos(rad(sun.alt)), sy = Math.cos(rad(sun.az)) * Math.cos(rad(sun.alt)), sz = Math.sin(rad(sun.alt));
+      var tanA = Math.tan(rad(Math.max(0.1, sun.alt))), sa = Math.sin(rad(sun.az)), ca = Math.cos(rad(sun.az)), D = 45;
+      for (var j = 0; j < SH.H; j++) {
+        var lat = SH.n - (j + 0.5) / SH.H * (SH.n - SH.s), mLon = 111320 * Math.cos(rad(lat));
+        for (var i = 0; i < SH.W; i++) {
+          var lon = SH.w + (i + 0.5) / SH.W * (SH.e - SH.w), k = (j * SH.W + i) * 4;
+          var z = DEM.elev(lat, lon); if (z == null) { d[k + 3] = 0; continue; }
+          var shadeA = 0;
+          if (sun.alt <= 0.5) shadeA = 110;
+          else {
+            var zE = DEM.elev(lat, lon + D / mLon), zW = DEM.elev(lat, lon - D / mLon), zN = DEM.elev(lat + D / mLat, lon), zS = DEM.elev(lat - D / mLat, lon);
+            var gx = ((zE || z) - (zW || z)) / (2 * D), gy = ((zN || z) - (zS || z)) / (2 * D), nr = Math.sqrt(gx * gx + gy * gy + 1);
+            var inc = (-gx * sx - gy * sy + sz) / nr;
+            if (inc <= 0.03) shadeA = 92;
+            else {
+              for (var t = 0; t < STEPS.length; t += 2) {
+                var dd = STEPS[t], h = DEM.elev(lat + ca * dd / mLat, lon + sa * dd / mLon);
+                if (h == null) break;
+                if (h > z + 4 + dd * tanA) { shadeA = 92; break; }
+              }
+            }
+          }
+          if (shadeA) { d[k] = 22; d[k + 1] = 36; d[k + 2] = 82; d[k + 3] = shadeA; }
+          else { d[k] = 255; d[k + 1] = 196; d[k + 2] = 96; d[k + 3] = Math.round(10 + 30 * Math.min(1, inc)); }
+        }
+      }
+      g.putImageData(img, 0, 0);
+      var src = map.getSource("sunshade"); if (src) src.updateImage({ url: shadeCanvas.toDataURL("image/png"), coordinates: [[SH.w, SH.n], [SH.e, SH.n], [SH.e, SH.s], [SH.w, SH.s]] });
+    }
     var DIFF_COLOR = ["match", ["get", "diff"], "easy", "#1f6fd1", "inter", "#d81e2c", "adv", "#111111", "route", "#f08c00", "#6b7a90"];
     var PISTE_COLOR = ["case", ["==", ["get", "st"], "closed"], "#9aa4b2", DIFF_COLOR];
     var SUN_COLOR = ["interpolate", ["linear"], ["get", "sun"], -1, "#2c3e6b", -0.01, "#3c5c99", 0, "#7f9ccc", 0.2, "#ffe08a", 0.5, "#ffb000", 0.85, "#ff6d00"];
@@ -730,13 +767,17 @@
           topo: { type: "raster", tiles: ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png", "https://b.tile.opentopomap.org/{z}/{x}/{y}.png", "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 17,
             attribution: 'Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors, SRTM · style © <a href="https://opentopomap.org" target="_blank">OpenTopoMap</a> (CC-BY-SA)' },
           dem: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, encoding: "terrarium", maxzoom: 14, attribution: "Terrain: Mapzen, AWS Terrain Tiles" },
-          shade: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, encoding: "terrarium", maxzoom: 14 }
+          shade: { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], tileSize: 256, encoding: "terrarium", maxzoom: 14 },
+          sunshade: { type: "image", url: BLANK_PNG, coordinates: [[SH.w, SH.n], [SH.e, SH.n], [SH.e, SH.s], [SH.w, SH.s]] }
         },
         layers: [
           { id: "bg", type: "background", paint: { "background-color": "#e9eef3" } },
           { id: "topo", type: "raster", source: "topo", paint: { "raster-saturation": -0.15 } },
+          { id: "relief", type: "color-relief", source: "shade", layout: { visibility: "none" },
+            paint: { "color-relief-color": ["interpolate", ["linear"], ["elevation"], 900, "#55665a", 1400, "#6b7a69", 1700, "#b3bbae", 1950, "#e9eae4", 2200, "#f8f6f1", 3200, "#ffffff"] } },
           { id: "hill", type: "hillshade", source: "shade", layout: { visibility: "none" },
-            paint: { "hillshade-exaggeration": 0.55, "hillshade-illumination-anchor": "map", "hillshade-shadow-color": "#1c2a44", "hillshade-highlight-color": "#fff8e6" } }
+            paint: { "hillshade-method": "basic", "hillshade-exaggeration": 0.8, "hillshade-illumination-anchor": "map", "hillshade-shadow-color": "#34497a", "hillshade-highlight-color": "#fff1da", "hillshade-accent-color": "#5a6b8f" } },
+          { id: "sunshade", type: "raster", source: "sunshade", layout: { visibility: "none" }, paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-resampling": "linear" } }
         ]
       };
     }
@@ -855,14 +896,14 @@
       if (!loaded) return;
       if (m === "3d") {
         map.setTerrain({ source: "dem", exaggeration: 1.3 });
-        vis("hill", true);
-        if (!seen3d) { seen3d = true; map.easeTo({ center: [10.150, 47.205], zoom: 11.9, pitch: 60, bearing: 345, duration: 1200 }); }
+        vis("hill", true); vis("relief", true); vis("topo", false);
+        if (!seen3d) { seen3d = true; map.jumpTo({ center: [10.142, 47.200], zoom: 12.5, pitch: 58, bearing: 15 }); }
         else map.easeTo({ pitch: 62, bearing: map.getBearing() || -25, duration: 900 });
         applyHeatVisibility();
         updateSunUi(); updateHeat();
       } else {
         map.setTerrain(null);
-        vis("hill", false); vis("heat", false); vis("heat-case", false);
+        vis("hill", false); vis("relief", false); vis("topo", true); vis("sunshade", false); vis("heat", false); vis("heat-case", false);
         ["piste", "piste-route", "piste-case"].forEach(function (l) { vis(l, true); });
         map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
       }
@@ -873,7 +914,7 @@
       ["piste", "piste-route", "piste-case"].forEach(function (l) { vis(l, !h); });
       if (h) map.setPaintProperty("heat", "line-color", heat === "sun" ? SUN_COLOR : STEEP_COLOR);
       var lg = $("heatLegend");
-      if (heat === "sun") lg.innerHTML = "Shade<span class='bar' style='background:linear-gradient(90deg,#2c3e6b,#7f9ccc,#ffe08a,#ffb000,#ff6d00)'></span>Full sun";
+      if (heat === "sun") lg.innerHTML = "<span class='sw shade'></span>Shade on the terrain <span class='sw'></span>Pistes: shade<span class='bar' style='background:linear-gradient(90deg,#2c3e6b,#7f9ccc,#ffe08a,#ffb000,#ff6d00)'></span>sun";
       else if (heat === "steep") lg.innerHTML = "Flat<span class='bar' style='background:linear-gradient(90deg,#2fb344,#a6d83b,#ffd43b,#ff922b,#e03131,#7b1fa2)'></span>45° and more";
       else lg.innerHTML = "<i class='lg easy'></i>Easy <i class='lg inter'></i>Medium <i class='lg adv'></i>Difficult <i class='lg route'></i>Ski route";
     }
@@ -905,13 +946,18 @@
       $("sunLine2").textContent = "Sunrise " + minToHM(t.rise) + " · sunset " + minToHM(t.set) + " in Lech";
       if (loaded && map.getLayer("hill")) {
         map.setPaintProperty("hill", "hillshade-illumination-direction", Math.round(s.az) % 360);
-        map.setPaintProperty("hill", "hillshade-exaggeration", s.alt > 0 ? Math.min(0.85, 0.4 + (40 - Math.min(40, s.alt)) / 60) : 0.25);
+        map.setPaintProperty("hill", "hillshade-illumination-altitude", Math.max(2, Math.round(s.alt)));
+        map.setPaintProperty("hill", "hillshade-exaggeration", s.alt > 0 ? 0.55 : 0.3);
       }
       return s;
     }
     var heatTimer = null, demFailed = false;
     function updateHeat() {
-      if (!loaded || mode !== "3d" || heat === "diff" || !OSM) return;
+      if (!loaded || mode !== "3d") return;
+      vis("sunshade", heat === "sun");
+      if (heat === "sun" && !demFailed) DEM.load().then(function () { drawSunshade(sunAt().s); }).catch(function () {});
+      if (!OSM) { message(osmGaveUp ? "The piste lines from OpenStreetMap didn't load, so they're missing here. The terrain still shows sun and shade." : "Loading piste lines…"); return; }
+      if (heat === "diff") { message(""); return; }
       clearTimeout(heatTimer);
       heatTimer = setTimeout(function () {
         if (demFailed) return;

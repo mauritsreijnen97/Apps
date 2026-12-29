@@ -12,12 +12,11 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="preload" as="font" type="font/woff2" href="./fonts/fraunces-latin-600-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="./fonts/inter-latin-600-normal.woff2" crossorigin>
 <link rel="preload" as="image" href="./img/lech.webp">
 <link rel="stylesheet" href="./vendor/maplibre-gl.css">
-<link rel="stylesheet" href="./app.css?v=7">
+<link rel="stylesheet" href="./app.css?v=9">
 </head>
 <body>
 <header class="top" id="top">
@@ -98,7 +97,8 @@
           <li><b>Weather:</b> <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> forecast. Snow on top is the model's estimate for 2350 m.</li>
           <li><b>Live map lines and spots:</b> © OpenStreetMap contributors, loaded on your phone. Open or closed comes from Ski Arlberg where the names match.</li>
           <li><b>Sun, shade and steepness:</b> my own estimate from the terrain and the sun's position.</li>
-          <li><b>Pictures:</b> rendered for this app from elevation data (AWS Terrain Tiles; sources include EU-DEM and SRTM). They show the real terrain, not photos.</li>
+          <li><b>Fonts:</b> Fraunces and Inter, under the SIL Open Font License.</li>
+          <li><b>Pictures:</b> rendered for this app from elevation data (AWS Terrain Tiles; sources include EU-DEM and SRTM). They show the real terrain, not photos. The Omeshorn position is checked against komoot and the elevation data.</li>
         </ul>
         <p class="muted small">Lech Live is a private app, not an official app of Ski Arlberg or Lech Zürs Tourismus.</p>
       </details>
@@ -110,7 +110,7 @@
     <div class="wrap pt">
       <div class="seg" id="lvSeg" role="tablist"><button data-lv="lifts" class="on">Lifts</button><button data-lv="slopes">Pistes</button></div>
       <div class="chips" id="regionChips">
-        <button data-region="lech" class="on">Lech Zürs</button><button data-region="warth">Warth-Schröcken</button><button data-region="stanton">St. Anton</button>
+        <button data-region="lech" class="on">Lech Zürs</button><button data-region="warth">Warth</button><button data-region="stanton">St. Anton</button>
       </div>
       <div class="list-head">
         <div class="list-sum" id="listSum">–</div>
@@ -159,7 +159,7 @@
     <div class="wrap pt">
       <input class="search" id="spotSearch" type="search" placeholder="Search huts, restaurants, bars" autocomplete="off" enterkeyhint="search">
       <div class="chips" id="spotChips">
-        <button data-cat="all" class="on">All</button><button data-cat="hut">Huts</button><button data-cat="food">Restaurants</button><button data-cat="drink">Bars &amp; cafés</button><button data-cat="mine">My ratings</button>
+        <button data-cat="all" class="on">All</button><button data-cat="hut">Huts</button><button data-cat="food">Food</button><button data-cat="drink">Bars</button><button data-cat="mine">My ratings</button>
       </div>
       <div class="muted small" id="spotMeta">Loading places from OpenStreetMap…</div>
       <div class="list spot-list" id="spotList"></div>
@@ -212,6 +212,6 @@
 </div>
 
 <script src="./vendor/maplibre-gl.js"></script>
-<script src="./app.js?v=8"></script>
+<script src="./app.js?v=9"></script>
 </body>
 </html>
