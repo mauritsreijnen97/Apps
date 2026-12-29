@@ -246,7 +246,7 @@
       WX = data; lsSet(LS.wx, { t: Date.now(), place: place.id, data: data }); renderWeather();
     }).catch(function () {
       if (!WX) {
-        $("heroWx").textContent = "Weather unavailable";
+        $("heroWx").textContent = "Weather unavailable"; $("heroTemp").textContent = ""; $("heroIc").innerHTML = "";
         var msg = "<div class='empty'><p>The weather forecast didn't load.</p><button class='btn small' data-retry='wx'>Try again</button></div>";
         $("todayHours").innerHTML = msg; $("wxNow").innerHTML = msg;
       }
