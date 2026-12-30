@@ -18,7 +18,7 @@
     { id: "stanton", name: "St. Anton", lat: 47.1297, lon: 10.2684, alt: 1304 }
   ];
   var LS = {
-    place: "lechlive-place", wx: "lechlive-wx2", osm: "lechlive-osm1", ratings: "lechlive-ratings", status: "lechlive-status1"
+    place: "lechlive-place", wx: "lechlive-wx2", osm: "lechlive-osm2", ratings: "lechlive-ratings", status: "lechlive-status1"
   };
 
   /* ---------- helpers ---------- */
@@ -481,12 +481,14 @@
   function overpassQuery() {
     var b = "(" + BBOX.s + "," + BBOX.w + "," + BBOX.n + "," + BBOX.e + ")";
     var food = '["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"]';
+    var stay = '["tourism"~"^(hotel|guest_house|chalet|apartment|hostel)$"]';
     return "[out:json][timeout:90];(" +
       'way["piste:type"="downhill"]' + b + ";" +
       'way["aerialway"]["aerialway"!~"^(station|pylon|goods)$"]' + b + ";" +
       ");out tags geom;(" +
       "node" + food + b + ";way" + food + b + ";" +
       'node["tourism"="alpine_hut"]' + b + ';way["tourism"="alpine_hut"]' + b + ";" +
+      "node" + stay + b + ";way" + stay + b + ";" +
       ");out tags center;";
   }
   function diffOf(t) {
@@ -499,11 +501,14 @@
   }
   var LIFT_TYPES = { cable_car: "Cable car", gondola: "Gondola", mixed_lift: "Combined lift", chair_lift: "Chairlift", drag_lift: "Drag lift", "t-bar": "T-bar", "j-bar": "J-bar", platter: "Button lift", rope_tow: "Rope tow", magic_carpet: "Magic carpet", zip_line: "Zip line" };
   var CAT_OF = { restaurant: "food", fast_food: "food", cafe: "drink", bar: "drink", pub: "drink", biergarten: "drink" };
-  var KIND = { restaurant: "Restaurant", fast_food: "Snack bar", cafe: "Café", bar: "Bar", pub: "Pub", biergarten: "Beer garden", alpine_hut: "Mountain hut" };
+  var KIND = { restaurant: "Restaurant", fast_food: "Snack bar", cafe: "Café", bar: "Bar", pub: "Pub", biergarten: "Beer garden", alpine_hut: "Mountain hut",
+    hotel: "Hotel", guest_house: "Guest house", chalet: "Chalet", apartment: "Apartments", hostel: "Hostel" };
+  var STAY = { hotel: 1, guest_house: 1, chalet: 1, apartment: 1, hostel: 1 };
   var CAT_ICON = {
     food: "<svg viewBox='0 0 24 24'><path d='M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2.2 1.2-3.5 3.7-3.5 7v3H16'/></svg>",
     drink: "<svg viewBox='0 0 24 24'><path d='M6 4h10v6a5 5 0 0 1-10 0zM16 6h1.5a2.5 2.5 0 0 1 0 5H16M11 15v5M7.5 20h7'/></svg>",
-    hut: "<svg viewBox='0 0 24 24'><path d='M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5'/></svg>" };
+    hut: "<svg viewBox='0 0 24 24'><path d='M3 11l9-7 9 7M5.5 9.5V20h13V9.5M10 20v-5h4v5'/></svg>",
+    stay: "<svg viewBox='0 0 24 24'><path d='M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12.5a1.8 1.8 0 1 0 0-.01'/></svg>" };
   function processOsm(json) {
     var pistes = [], lifts = [], spots = [];
     (json.elements || []).forEach(function (x) {
@@ -518,10 +523,17 @@
       } else {
         var lat = x.lat != null ? x.lat : x.center && x.center.lat, lon = x.lon != null ? x.lon : x.center && x.center.lon;
         if (lat == null || !t.name) return;
-        var cat = t.tourism === "alpine_hut" ? "hut" : CAT_OF[t.amenity];
+        var stayK = STAY[t.tourism] ? t.tourism : "";
+        var cat = t.tourism === "alpine_hut" ? "hut" : stayK ? "stay" : CAT_OF[t.amenity];
         if (!cat) return;
-        spots.push({ id: x.type[0] + x.id, name: t.name, cat: cat, kind: KIND[t.tourism === "alpine_hut" ? "alpine_hut" : t.amenity] || "",
-          lat: +lat.toFixed(6), lon: +lon.toFixed(6), ele: t.ele ? parseInt(t.ele, 10) || null : null, hours: t.opening_hours || "" });
+        var kind = KIND[t.tourism === "alpine_hut" ? "alpine_hut" : stayK || t.amenity] || "";
+        var stars = parseInt(t.stars, 10);
+        if (stayK && stars > 0 && stars < 6) kind += " " + new Array(stars + 1).join("★") + (/s$/i.test(t.stars) ? " Superior" : "");
+        if (stayK && CAT_OF[t.amenity] === "food") kind += ", restaurant";
+        var web = t.website || t["contact:website"] || "", tel = t.phone || t["contact:phone"] || "";
+        spots.push({ id: x.type[0] + x.id, name: t.name, cat: cat, kind: kind, food: !!(stayK && CAT_OF[t.amenity] === "food"),
+          lat: +lat.toFixed(6), lon: +lon.toFixed(6), ele: t.ele ? parseInt(t.ele, 10) || null : null, hours: t.opening_hours || "",
+          web: /^https?:\/\/[^\s"'<>]+$/i.test(web) ? web : "", tel: (tel.split(";")[0] || "").replace(/[^+0-9 ]/g, "").trim() });
       }
     });
     var seen = {}; // one pin per name and spot (node and building often both tagged)
@@ -586,7 +598,7 @@
     if (!OSM) return;
     var q = $("spotSearch").value.trim().toLowerCase();
     var list = OSM.spots.filter(function (s) {
-      if (spotCat === "mine") { if (!ratings[s.id]) return false; } else if (spotCat !== "all" && s.cat !== spotCat) return false;
+      if (spotCat === "mine") { if (!ratings[s.id]) return false; } else if (spotCat !== "all" && s.cat !== spotCat && !(spotCat === "food" && s.food)) return false;
       return !q || s.name.toLowerCase().indexOf(q) >= 0 || areaOf(s).toLowerCase().indexOf(q) >= 0;
     });
     list.forEach(function (s) { s._d = me ? distM(me.lat, me.lon, s.lat, s.lon) : null; });
@@ -818,7 +830,7 @@
         map.addLayer({ id: "lift-end", type: "circle", source: "lifts", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 2.6, "circle-color": "#262b33", "circle-stroke-color": "#fff", "circle-stroke-width": 1.2 } });
         map.addLayer({ id: "spot", type: "circle", source: "spots",
           filter: ["any", ["==", ["get", "cat"], "hut"], [">=", ["zoom"], 12.6], [">", ["get", "mine"], 0]],
-          paint: { "circle-color": ["match", ["get", "cat"], "food", "#e8590c", "drink", "#7048e8", "#2b8a3e"],
+          paint: { "circle-color": ["match", ["get", "cat"], "food", "#e8590c", "drink", "#7048e8", "stay", "#9a6a3e", "#2b8a3e"],
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, ["case", [">", ["get", "mine"], 0], 5, 3.2], 15, ["case", [">", ["get", "mine"], 0], 10, 7.5]],
             "circle-stroke-color": ["case", [">", ["get", "mine"], 0], "#f5b301", "#fff"], "circle-stroke-width": ["case", [">", ["get", "mine"], 0], 3, 2],
             "circle-pitch-alignment": "viewport" } });
@@ -864,7 +876,9 @@
         (s.hours ? "<div class='small muted'>Hours (OpenStreetMap): " + esc(s.hours) + "</div>" : "") +
         "<div class='small'>My rating</div>" + starsHtml(s.id) +
         "<textarea class='note' data-note='" + esc(s.id) + "' placeholder='My note, e.g. best cappuccino'>" + esc(r.note || "") + "</textarea>" +
-        "<div class='small'><a target='_blank' rel='noopener' href='https://maps.apple.com/?ll=" + s.lat + "," + s.lon + "&q=" + encodeURIComponent(s.name) + "'>Open in Maps</a></div></div>";
+        "<div class='small links'><a target='_blank' rel='noopener' href='https://maps.apple.com/?ll=" + s.lat + "," + s.lon + "&q=" + encodeURIComponent(s.name) + "'>Open in Maps</a>" +
+        (s.web ? " · <a target='_blank' rel='noopener' href='" + esc(s.web) + "'>Website</a>" : "") +
+        (s.tel ? " · <a href='tel:" + esc(s.tel.replace(/ /g, "")) + "'>Call</a>" : "") + "</div></div>";
       showPopup([s.lon, s.lat], html);
     }
     function spotsFc() {

@@ -184,6 +184,7 @@ main{padding-top:calc(var(--toph) + var(--safe-t));padding-bottom:calc(var(--tab
 .spot .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .spot .ic.hut{background:#e2ece6;color:var(--fir)}
 .spot .ic.drink{background:#ece6f3;color:#5b3e8a}
+.spot .ic.stay{background:#efe4d6;color:#7a4f2a}
 .spot .my{font-size:15px;color:#c8901a;font-weight:800;white-space:nowrap}
 .stars{display:flex;gap:2px;margin:4px 0}
 .stars button{font-size:30px;color:#d9d2c4;line-height:1;min-width:38px;min-height:40px}
