@@ -1,17 +1,21 @@
 name: Lech Live status
 
-# Reads Ski Arlberg's public live info (lifts, ski runs, snow report, webcams) about every
-# 10 minutes and saves it as status.json on the lech-live-data branch, where Lech Live reads it.
+# Reads Ski Arlberg's public live info (lifts, ski runs, snow report, webcams) and saves it as
+# status.json on the lech-live-data branch, where Lech Live reads it.
+#
+# GitHub's timer (schedule) is best effort and fired only once in the first night, so the job
+# keeps itself going: one run reads every 10 minutes during the ski day in Lech (7:30 to 18:00)
+# and once an hour otherwise, and after about 5.5 hours it starts the next run and ends.
+# The timer below only restarts that chain if it ever stops. Only one run reads at a time.
+# To stop the refresh, disable this workflow in the repository's Actions tab.
 on:
   schedule:
-    # Ski Arlberg reports during the ski day: every 10 minutes from about 7:30 to 18:00 in Lech (UTC+1 in winter),
-    # and once an hour otherwise.
-    - cron: "7,17,27,37,47,57 6-16 * * *"
-    - cron: "37 0-5,17-23 * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: lech-live-data
@@ -20,20 +24,41 @@ concurrency:
 jobs:
   status:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/scripts
-      - name: Read Ski Arlberg live info
-        run: python3 -I .github/scripts/lech_status.py "$RUNNER_TEMP/status.json"
-      - name: Save status.json to the lech-live-data branch
+      - name: Read and save every 10 minutes in the ski day, hourly otherwise
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p "$RUNNER_TEMP/data" && cp "$RUNNER_TEMP/status.json" "$RUNNER_TEMP/data/status.json"
-          cd "$RUNNER_TEMP/data"
-          git init -q -b lech-live-data
-          git add status.json
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Lech live status $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lech-live-data
+          set +e
+          start=$(date +%s)
+          scripts="$GITHUB_WORKSPACE/.github/scripts"
+          save() {
+            python3 -I "$scripts/lech_status.py" "$RUNNER_TEMP/status.json" || { echo "No new reading this round"; return; }
+            rm -rf "$RUNNER_TEMP/data" && mkdir -p "$RUNNER_TEMP/data" && cp "$RUNNER_TEMP/status.json" "$RUNNER_TEMP/data/status.json"
+            (
+              cd "$RUNNER_TEMP/data" &&
+              git init -q -b lech-live-data &&
+              git add status.json &&
+              git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Lech live status $(date -u +%Y-%m-%dT%H:%MZ)" &&
+              git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lech-live-data
+            ) || echo "Saving failed this round"
+          }
+          while :; do
+            save
+            hm=$(TZ=Europe/Vienna date +%H%M)
+            if [ "$hm" -ge 0725 ] && [ "$hm" -lt 1800 ]; then step=600; else step=3600; fi
+            now=$(date +%s)
+            wait=$(( step - now % step + 30 ))
+            if [ $(( now + wait - start )) -gt 19800 ]; then
+              # About 5.5 hours in: start the next run (it waits for this one to end), then stop.
+              gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/lech-live-data.yml/dispatches" -f ref="${GITHUB_REF_NAME}" \
+                || echo "Could not start the next run; the timer will restart the chain"
+              exit 0
+            fi
+            echo "Next reading in $wait s"
+            sleep "$wait"
+          done
